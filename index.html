@@ -284,6 +284,9 @@
         <!-- Selected Structure Action Bar -->
         <div id="selectedPinBar" class="z-10 hidden absolute bottom-12 left-3 right-16 sm:right-auto max-w-md px-3 py-2 rounded-xl bg-slate-950/92 backdrop-blur-md border border-cyan-400/50 text-xs flex flex-wrap items-center gap-2 shadow-xl">
           <span id="selectedPinLabel" class="font-bold text-white mono text-[11px] truncate flex-1"></span>
+          <button type="button" id="saveSelectedPinBtn" class="px-2.5 py-1 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 font-extrabold text-[11px] shrink-0 transition">
+            <i class="fa-solid fa-thumbtack mr-1"></i>Pin
+          </button>
           <button type="button" id="copySelectedTpBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 font-extrabold text-[11px] shrink-0 transition">
             <i class="fa-regular fa-copy mr-1"></i>Copy /tp
           </button>
@@ -306,21 +309,51 @@
         </div>
       </div>
 
-      <!-- Bottom Map Toolbar: Go To (X, Z), Highlight Biomes, Grid Lines, Terrain + Biome Legend -->
-      <div id="map2dToolbar" class="space-y-2 px-1.5 py-1">
-        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
-          <form id="gotoForm" class="flex flex-wrap items-center gap-2">
-            <span class="font-extrabold text-slate-300">Go to:</span>
-            <input id="gotoX" type="number" aria-label="Go to X coordinate" placeholder="X" class="w-20 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white mono outline-none focus:border-cyan-300">
-            <input id="gotoZ" type="number" aria-label="Go to Z coordinate" placeholder="Z" class="w-20 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white mono outline-none focus:border-cyan-300">
-            <button type="submit" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 font-extrabold text-white transition">Go</button>
-          </form>
+      <!-- Bottom Map Toolbar: Go To (X, Z), Nearest Biome Search, Y-Level, Highlight, Pin -->
+      <div id="map2dToolbar" class="space-y-2.5 px-1.5 py-1">
+        <div class="flex flex-wrap items-center justify-between gap-2.5 text-xs">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <form id="gotoForm" class="flex items-center gap-1.5">
+              <span class="font-extrabold text-slate-300">Go to:</span>
+              <input id="gotoX" type="number" aria-label="Go to X coordinate" placeholder="X" class="w-16 sm:w-20 px-2 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white mono outline-none focus:border-cyan-300">
+              <input id="gotoZ" type="number" aria-label="Go to Z coordinate" placeholder="Z" class="w-16 sm:w-20 px-2 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white mono outline-none focus:border-cyan-300">
+              <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 font-extrabold text-white transition">Go</button>
+            </form>
 
-          <div class="flex flex-wrap items-center gap-3">
-            <select id="highlightBiomeSelect" aria-label="Highlight Biome" class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white outline-none focus:border-emerald-400">
+            <form id="biomeSearchForm" class="flex items-center gap-1.5">
+              <input id="biomeSearchInput" list="biomeSuggestions" type="text" aria-label="Find nearest biome" placeholder="Find biome (e.g. cherry, deep dark)" class="w-44 sm:w-52 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white placeholder-slate-400 outline-none focus:border-emerald-400">
+              <datalist id="biomeSuggestions">
+                <option value="cherry grove"></option>
+                <option value="pale garden"></option>
+                <option value="deep dark"></option>
+                <option value="mushroom fields"></option>
+                <option value="lush caves"></option>
+                <option value="dripstone caves"></option>
+                <option value="badlands"></option>
+                <option value="desert"></option>
+                <option value="jungle"></option>
+                <option value="mangrove swamp"></option>
+                <option value="snowy slopes"></option>
+                <option value="crimson forest"></option>
+                <option value="warped forest"></option>
+              </datalist>
+              <button type="submit" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 font-extrabold text-emerald-200 transition">Find</button>
+            </form>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <select id="biomeYSelect" aria-label="Biome sampling Y height" title="Biome Y-Level" class="px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-cyan-200 outline-none focus:border-cyan-300">
+              <option value="64" selected>Surface (Y=64)</option>
+              <option value="160">Peaks (Y=160)</option>
+              <option value="0">Caves (Y=0)</option>
+              <option value="-51">Deep Dark (Y=-51)</option>
+            </select>
+
+            <select id="highlightBiomeSelect" aria-label="Highlight Biome" class="px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white outline-none focus:border-emerald-400">
               <option value="">Highlight Biome (All)</option>
               <option value="plains">Plains</option>
               <option value="cherry">Cherry Grove</option>
+              <option value="pale">Pale Garden</option>
               <option value="desert">Desert</option>
               <option value="jungle">Jungle</option>
               <option value="mushroom">Mushroom Fields</option>
@@ -330,12 +363,16 @@
             </select>
 
             <label class="inline-flex items-center gap-1.5 font-bold text-slate-200 cursor-pointer">
-              <input id="toggleGrid" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5"> Grid Lines
+              <input id="toggleGrid" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5"> Grid
             </label>
 
             <label class="inline-flex items-center gap-1.5 font-bold text-slate-200 cursor-pointer">
               <input id="toggleTerrain" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5"> Terrain
             </label>
+
+            <button type="button" id="pinCenterBtn" title="Bookmark current map center or selected pin" class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs font-extrabold text-amber-200 transition">
+              <i class="fa-solid fa-thumbtack mr-1"></i>Pin Here
+            </button>
           </div>
         </div>
 
@@ -383,6 +420,22 @@
           <div class="text-xs text-slate-300">Scanning structures...</div>
         </div>
       </div>
+    </section>
+
+    <!-- Saved Pins & Bookmarks -->
+    <section class="glass-card rounded-3xl p-5 sm:p-6 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h3 class="font-voxel text-sm sm:text-base text-white">
+            <i class="fa-solid fa-thumbtack text-amber-300 mr-1.5"></i> Saved Pins &amp; Bookmarks
+          </h3>
+          <span id="savedPinsCount" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-bold text-amber-200">0 saved</span>
+        </div>
+        <button type="button" id="pinNowBtn" class="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-xs font-extrabold text-amber-200 transition">
+          <i class="fa-solid fa-plus mr-1"></i> Save Current Spot
+        </button>
+      </div>
+      <div id="savedPinsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2"></div>
     </section>
 
     <!-- Rich Editorial Seed Guide, Featured Seeds & FAQ (User Value & AdSense Readiness) -->
@@ -517,6 +570,6 @@
   </footer>
 
   <!-- App Module -->
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/main.js?v=3"></script>
 </body>
 </html>
