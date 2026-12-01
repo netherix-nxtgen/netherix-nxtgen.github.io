@@ -1,5 +1,5 @@
 // Netherix — Seed Atlas Controls, Dimension-Filtered Features, Recent Seeds, 3D Preview & Shortcuts
-import { STRUCTURE_DEFS } from './cubiomesmap.js';
+import { STRUCTURE_DEFS } from './cubiomesmap.js?v=3';
 
 (function () {
   const seedForm = document.getElementById('seedForm');
@@ -22,10 +22,16 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
   const gotoForm = document.getElementById('gotoForm');
   const gotoX = document.getElementById('gotoX');
   const gotoZ = document.getElementById('gotoZ');
+  const biomeSearchForm = document.getElementById('biomeSearchForm');
+  const biomeSearchInput = document.getElementById('biomeSearchInput');
+  const biomeYSelect = document.getElementById('biomeYSelect');
   const highlightBiomeSelect = document.getElementById('highlightBiomeSelect');
   const toggleGrid = document.getElementById('toggleGrid');
   const toggleTerrain = document.getElementById('toggleTerrain');
   const clearSelectedPinBtn = document.getElementById('clearSelectedPinBtn');
+  const saveSelectedPinBtn = document.getElementById('saveSelectedPinBtn');
+  const pinCenterBtn = document.getElementById('pinCenterBtn');
+  const pinNowBtn = document.getElementById('pinNowBtn');
 
   // 2D / 3D Seamless Overlay Controls
   const toggle2dBtn = document.getElementById('toggle2dBtn');
@@ -68,7 +74,7 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
     if (!threeLoadPromise) {
       threeLoadPromise = (async () => {
         await loadScriptOnce('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js');
-        await loadScriptOnce('js/seedworld.js');
+        await loadScriptOnce('js/seedworld.js?v=3');
       })();
     }
     await threeLoadPromise;
@@ -366,6 +372,23 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
       window.focusSeedCoords?.(x, z, 3.0);
     });
   }
+
+  if (biomeSearchForm) {
+    biomeSearchForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      window.findNearestBiome?.(biomeSearchInput?.value || '');
+    });
+  }
+
+  if (biomeYSelect) {
+    biomeYSelect.addEventListener('change', () => {
+      window.setBiomeYLevel?.(biomeYSelect.value);
+    });
+  }
+
+  [saveSelectedPinBtn, pinCenterBtn, pinNowBtn].forEach((btn) => {
+    if (btn) btn.addEventListener('click', () => window.saveCurrentPin?.());
+  });
 
   if (highlightBiomeSelect) {
     highlightBiomeSelect.addEventListener('change', () => {

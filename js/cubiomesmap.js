@@ -6,6 +6,7 @@ let ctx = null;
 let ver = 28;
 let currentVerLabel = '1.21 WD';
 let isBedrockMode = false;
+let sampleBlockY = 64;
 let biomePalette = [];
 const biomeNameCache = new Map();
 
@@ -207,6 +208,7 @@ function rebuildBiomeCache() {
   const data = imgData.data;
   const idCounts = new Map();
   const half = CACHE_SIZE / 2;
+  const sampleY4 = sampleBlockY >> 2;
 
   let prevRowIds = new Int32Array(CACHE_SIZE);
 
@@ -217,7 +219,7 @@ function rebuildBiomeCache() {
 
     for (let px = 0; px < CACHE_SIZE; px++) {
       const worldX = cacheCenterX + (px - half) * cacheBpp;
-      const bId = engine._wasm_ctx_get_biome(ctx, 4, worldX >> 2, 64, bz);
+      const bId = engine._wasm_ctx_get_biome(ctx, 4, worldX >> 2, sampleY4, bz);
       const rgb = biomePalette[bId & 0xff] || [30, 41, 59];
 
       if (((px | py) & 3) === 0) {
@@ -651,7 +653,7 @@ function drawFrame() {
 
         const wx = Math.round(viewCenterX + (px - w / 2) * blocksPerPixel);
         const wz = Math.round(viewCenterZ + (py - h / 2) * blocksPerPixel);
-        const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, 64, wz >> 2);
+        const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, sampleBlockY >> 2, wz >> 2);
         const rawName = getBiomeName(bId);
         if (!rawName || rawName === 'unknown') continue;
         const label = rawName.replace(/\b\w/g, (ch) => ch.toUpperCase());
@@ -667,6 +669,22 @@ function drawFrame() {
         mapCtx.fillText(label, px, py);
       }
     }
+  }
+
+  // Saved Custom Pins
+  for (const pin of getActiveSavedPins()) {
+    const px = (pin.x - viewCenterX) / blocksPerPixel + w / 2;
+    const py = (pin.z - viewCenterZ) / blocksPerPixel + h / 2;
+    if (px < -30 || px > w + 30 || py < -30 || py > h + 30) continue;
+    mapCtx.fillStyle = '#1e1b4b';
+    mapCtx.fillRect(px - 11, py - 11, 22, 22);
+    mapCtx.strokeStyle = '#fbbf24';
+    mapCtx.lineWidth = 2;
+    mapCtx.strokeRect(px - 11, py - 11, 22, 22);
+    mapCtx.font = '13px sans-serif';
+    mapCtx.textAlign = 'center';
+    mapCtx.textBaseline = 'middle';
+    mapCtx.fillText('📌', px, py + 1);
   }
 
   if (selectedPin) {
@@ -1018,6 +1036,7 @@ window.loadRealMinecraftSeed = async function (seedInputText, dim = 0, versionSt
     reasonsList.innerHTML = evalResult.reasons.map((r) => `<li>• ${r}</li>`).join('');
   }
   renderStructuresList();
+  renderSavedPinsList();
 
   if (statusEl) statusEl.innerText = `Cubiomes ${currentVerLabel} Ready`;
 };
@@ -1077,7 +1096,7 @@ if (mapCanvas) {
         const py = e.clientY - rect.top;
         const wx = Math.round(viewCenterX + (px - mapCanvas.width / 2) * blocksPerPixel);
         const wz = Math.round(viewCenterZ + (py - mapCanvas.height / 2) * blocksPerPixel);
-        const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, 64, wz >> 2);
+        const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, sampleBlockY >> 2, wz >> 2);
         const hoverEl = document.getElementById('mapHoverCoords');
         if (hoverEl) {
           let portalSuffix = '';
@@ -1124,6 +1143,16 @@ if (mapCanvas) {
           hit = { icon: '🧭', name: 'Spawn Point', x: spawnPos.x, z: spawnPos.z, border: '#ef4444' };
         }
       }
+      if (!hit) {
+        for (const pin of getActiveSavedPins()) {
+          const spx = (pin.x - viewCenterX) / blocksPerPixel + mapCanvas.width / 2;
+          const spy = (pin.z - viewCenterZ) / blocksPerPixel + mapCanvas.height / 2;
+          if (Math.hypot(px - spx, py - spy) <= 16) {
+            hit = { icon: '📌', name: pin.name, x: pin.x, z: pin.z, border: '#fbbf24' };
+            break;
+          }
+        }
+      }
       selectedPin = hit;
       updateSelectedPinBar();
       needsRedraw = true;
@@ -1156,14 +1185,213 @@ window.getMapViewState = function () {
   };
 };
 
-window.sampleBiomeAt = function (wx, wz) {
+window.sampleBiomeAt = function (wx, wz, yBlock) {
   if (!engine || !ctx) return null;
-  const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, 64, wz >> 2);
+  const y4 = (typeof yBlock === 'number' ? yBlock : sampleBlockY) >> 2;
+  const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, y4, wz >> 2);
   return {
     id: bId,
     name: getBiomeName(bId),
     rgb: biomePalette[bId & 0xff] || [30, 41, 59]
   };
+};
+
+// --- Saved Pins / Bookmarks (localStorage per seed + dimension) ---
+const PINS_STORAGE_KEY = 'netherix_saved_pins';
+
+function readAllSavedPins() {
+  try {
+    return JSON.parse(localStorage.getItem(PINS_STORAGE_KEY) || '{}');
+  } catch {
+    return {};
+  }
+}
+
+function writeAllSavedPins(map) {
+  try {
+    localStorage.setItem(PINS_STORAGE_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function getPinsBucketKey() {
+  return `${currentSeedText}::${currentDim}`;
+}
+
+function getActiveSavedPins() {
+  const all = readAllSavedPins();
+  return Array.isArray(all[getPinsBucketKey()]) ? all[getPinsBucketKey()] : [];
+}
+
+function renderSavedPinsList() {
+  const listEl = document.getElementById('savedPinsList');
+  const countEl = document.getElementById('savedPinsCount');
+  if (!listEl) return;
+
+  const pins = getActiveSavedPins();
+  if (countEl) countEl.textContent = `${pins.length} saved`;
+  listEl.innerHTML = '';
+
+  if (!pins.length) {
+    const empty = document.createElement('div');
+    empty.className = 'text-xs text-slate-400 py-1';
+    empty.textContent = 'No saved pins on this seed yet. Click "Pin Here" or select any structure and click "Save Pin".';
+    listEl.appendChild(empty);
+    return;
+  }
+
+  pins.forEach((pin) => {
+    const row = document.createElement('div');
+    row.className = 'flex items-center justify-between gap-2 py-1.5 px-2.5 rounded-xl bg-slate-950/60 border border-white/10 hover:bg-white/10 text-xs transition';
+
+    const goBtn = document.createElement('button');
+    goBtn.type = 'button';
+    goBtn.className = 'flex-1 min-w-0 text-left flex items-center justify-between gap-2';
+    goBtn.addEventListener('click', () => {
+      targetCenterX = pin.x;
+      targetCenterZ = pin.z;
+      targetBpp = 1.6;
+      selectedPin = { icon: '📌', name: pin.name, x: pin.x, z: pin.z, border: '#fbbf24' };
+      updateSelectedPinBar();
+      updateZoomBadge();
+      scheduleRecacheIfNeeded();
+    });
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'font-bold text-amber-200 truncate';
+    nameSpan.textContent = `📌 ${pin.name}`;
+
+    const coordSpan = document.createElement('span');
+    coordSpan.className = 'mono text-[11px] text-cyan-200 shrink-0';
+    coordSpan.textContent = `X:${pin.x}, Z:${pin.z}`;
+
+    goBtn.append(nameSpan, coordSpan);
+
+    const tpBtn = document.createElement('button');
+    tpBtn.type = 'button';
+    tpBtn.title = `Copy /tp @s ${pin.x} ~ ${pin.z}`;
+    tpBtn.className = 'px-2 py-1 rounded-md bg-white/10 hover:bg-emerald-400/25 text-slate-200 text-[10px] font-bold shrink-0';
+    tpBtn.innerHTML = '<i class="fa-regular fa-copy"></i>';
+    tpBtn.addEventListener('click', () => copyText(`/tp @s ${pin.x} ~ ${pin.z}`, `Copied /tp @s ${pin.x} ~ ${pin.z}`));
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.title = 'Remove pin';
+    delBtn.className = 'px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/35 text-rose-300 text-[10px] font-bold shrink-0';
+    delBtn.innerHTML = '<i class="fa-solid fa-trash"></i>';
+    delBtn.addEventListener('click', () => window.removeSavedPin(pin.id));
+
+    row.append(goBtn, tpBtn, delBtn);
+    listEl.appendChild(row);
+  });
+}
+
+window.saveCurrentPin = function (customLabel) {
+  const x = selectedPin ? selectedPin.x : Math.round(viewCenterX);
+  const z = selectedPin ? selectedPin.z : Math.round(viewCenterZ);
+  let name = (customLabel || '').trim();
+  if (!name) {
+    if (selectedPin?.name) {
+      name = selectedPin.name;
+    } else {
+      const b = window.sampleBiomeAt(x, z);
+      name = b ? `${b.name} spot` : 'Saved Spot';
+    }
+  }
+  const all = readAllSavedPins();
+  const key = getPinsBucketKey();
+  const list = Array.isArray(all[key]) ? all[key] : [];
+  if (list.some((p) => p.x === x && p.z === z)) {
+    showToast(`Already pinned at X:${x}, Z:${z}`);
+    return;
+  }
+  list.unshift({ id: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, name, x, z });
+  all[key] = list.slice(0, 24);
+  writeAllSavedPins(all);
+  renderSavedPinsList();
+  needsRedraw = true;
+  showToast(`Pinned "${name}" at X:${x}, Z:${z}`);
+};
+
+window.removeSavedPin = function (id) {
+  const all = readAllSavedPins();
+  const key = getPinsBucketKey();
+  const list = Array.isArray(all[key]) ? all[key] : [];
+  all[key] = list.filter((p) => p.id !== id);
+  writeAllSavedPins(all);
+  renderSavedPinsList();
+  needsRedraw = true;
+  showToast('Pin removed');
+};
+
+window.setBiomeYLevel = function (yVal) {
+  const y = parseInt(yVal, 10);
+  sampleBlockY = Number.isFinite(y) ? y : 64;
+  if (engine) {
+    rebuildBiomeCache();
+    needsRedraw = true;
+  }
+  showToast(`Biome layer: Y = ${sampleBlockY}`);
+};
+
+window.findNearestBiome = function (queryText) {
+  if (!engine || !ctx) {
+    showToast('Seed engine still loading...');
+    return null;
+  }
+  const q = String(queryText || '').trim().toLowerCase().replace(/_/g, ' ');
+  if (!q) {
+    showToast('Enter a biome name to search (e.g. cherry, deep dark)');
+    return null;
+  }
+
+  // Automatically drop to underground Y=-51 when searching underground cave biomes
+  if (/deep dark|dripstone|lush cave/.test(q) && sampleBlockY > 0) {
+    sampleBlockY = -51;
+    const ySel = document.getElementById('biomeYSelect');
+    if (ySel) ySel.value = '-51';
+  }
+
+  const originX = Math.round(viewCenterX);
+  const originZ = Math.round(viewCenterZ);
+  const y4 = sampleBlockY >> 2;
+  const maxRadius = 6000;
+  const step = 48;
+
+  for (let r = 0; r <= maxRadius; r += step) {
+    const stepsOnEdge = r === 0 ? 1 : Math.ceil((r * 2) / step);
+    for (let i = 0; i < stepsOnEdge; i++) {
+      const pts = r === 0
+        ? [[originX, originZ]]
+        : [
+            [originX - r + i * step, originZ - r],
+            [originX + r, originZ - r + i * step],
+            [originX + r - i * step, originZ + r],
+            [originX - r, originZ + r - i * step]
+          ];
+      for (const [wx, wz] of pts) {
+        const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, y4, wz >> 2);
+        const name = getBiomeName(bId);
+        if (name.includes(q)) {
+          const dist = Math.round(Math.hypot(wx - originX, wz - originZ));
+          targetCenterX = wx;
+          targetCenterZ = wz;
+          targetBpp = 1.8;
+          selectedPin = { icon: '🌿', name: `${name} (Y=${sampleBlockY})`, x: wx, z: wz, border: '#34d399' };
+          updateSelectedPinBar();
+          updateZoomBadge();
+          rebuildBiomeCache();
+          refreshStructuresAndDraw();
+          showToast(`Found ${name} (${dist}m away)`);
+          return { name, x: wx, z: wz, dist };
+        }
+      }
+    }
+  }
+
+  showToast(`No "${q}" found within ${maxRadius} blocks`);
+  return null;
 };
 
 window.panMapByDeltaBlocks = function (dxBlocks, dzBlocks) {

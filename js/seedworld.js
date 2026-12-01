@@ -358,7 +358,9 @@
   // --- 5. Seamless Camera & Interaction State ---
   let camTarget = new THREE.Vector3(0, 10, 0);
   let camYaw = 0.0;
-  let camPitch = 1.24;
+  let targetYaw = 0.0;
+  let camPitch = 1.44;     // Starts steep top-down (~82 deg) for pixel-aligned 2D->3D crossfade!
+  let targetPitch = 1.44;
   let camDist = 52;
   let isPanMode = true;
   let dragKind = null;
@@ -374,6 +376,8 @@
   let isOverlayActive = false;
 
   function updateCamera() {
+    camYaw += (targetYaw - camYaw) * 0.18;
+    camPitch += (targetPitch - camPitch) * 0.18;
     const x = camTarget.x + camDist * Math.cos(camPitch) * Math.sin(camYaw);
     const y = camTarget.y + camDist * Math.sin(camPitch);
     const z = camTarget.z + camDist * Math.cos(camPitch) * Math.cos(camYaw);
@@ -404,8 +408,8 @@
     prevY = e.clientY;
 
     if (dragKind === 'orbit') {
-      camYaw -= dx * 0.008;
-      camPitch = Math.max(0.24, Math.min(1.48, camPitch + dy * 0.007));
+      targetYaw -= dx * 0.008;
+      targetPitch = Math.max(0.24, Math.min(1.50, targetPitch + dy * 0.007));
     } else {
       const scale = Math.max(0.08, activeBpp);
       const cos = Math.cos(camYaw);
@@ -421,23 +425,15 @@
     window.zoomSeedMap?.(e.deltaY > 0 ? 1.15 : 0.86);
   }, { passive: false });
 
-  // --- 6. PBR-Style Standard Materials ---
+  // --- 6. PBR-Style Standard Materials (Vertex-Color AO Enabled) ---
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   const flowerGeo = new THREE.BoxGeometry(0.28, 0.24, 0.28);
   const makeStd = (map, rough = 0.82, metal = 0.04, extra = {}) =>
-    new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: metal, ...extra });
-
-  const grassMatList = [
-    makeStd(tex.grassSide, 0.86),
-    makeStd(tex.grassSide, 0.86),
-    makeStd(tex.grassTop, 0.82),
-    makeStd(tex.dirt, 0.92),
-    makeStd(tex.grassSide, 0.86),
-    makeStd(tex.grassSide, 0.86)
-  ];
+    new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: metal, vertexColors: true, ...extra });
 
   const materials = {
-    grass: grassMatList,
+    grassTop: makeStd(tex.grassTop, 0.82),
+    grassSide: makeStd(tex.grassSide, 0.86),
     dirt: makeStd(tex.dirt, 0.92),
     path: makeStd(tex.path, 0.85),
     stone: makeStd(tex.stone, 0.78),
@@ -464,8 +460,8 @@
     crimson: makeStd(tex.crimsonNylium, 0.78),
     warped: makeStd(tex.warpedNylium, 0.76),
     soulsand: makeStd(tex.soulSand, 0.92),
-    lava: new THREE.MeshBasicMaterial({ map: tex.lava }),
-    glowstone: new THREE.MeshBasicMaterial({ map: tex.glowstone }),
+    lava: new THREE.MeshBasicMaterial({ map: tex.lava, vertexColors: true }),
+    glowstone: new THREE.MeshBasicMaterial({ map: tex.glowstone, vertexColors: true }),
     endstone: makeStd(tex.endStone, 0.84),
     obsidian: makeStd(tex.obsidian, 0.35, 0.22),
     purpur: makeStd(tex.purpur, 0.65, 0.12),
@@ -475,6 +471,76 @@
     flowerWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }),
     flowerPink: new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.7 })
   };
+
+  // Precomputed 6-face CCW descriptors for Minecraft Vertex AO Chunk Meshing
+  const VOXEL_FACES = [
+    { // +Y Top
+      dir: [0, 1, 0], shade: 1.0, matPick: (t) => (t === 'grass' ? 'grassTop' : t),
+      corners: [[-0.5, 0.5, 0.5], [0.5, 0.5, 0.5], [0.5, 0.5, -0.5], [-0.5, 0.5, -0.5]],
+      uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
+      aoDirs: [
+        [[-1, 1, 0], [0, 1, 1], [-1, 1, 1]],
+        [[1, 1, 0], [0, 1, 1], [1, 1, 1]],
+        [[1, 1, 0], [0, 1, -1], [1, 1, -1]],
+        [[-1, 1, 0], [0, 1, -1], [-1, 1, -1]]
+      ]
+    },
+    { // -Y Bottom
+      dir: [0, -1, 0], shade: 0.72, matPick: (t) => (t === 'grass' ? 'dirt' : t),
+      corners: [[-0.5, -0.5, -0.5], [0.5, -0.5, -0.5], [0.5, -0.5, 0.5], [-0.5, -0.5, 0.5]],
+      uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
+      aoDirs: [
+        [[-1, -1, 0], [0, -1, -1], [-1, -1, -1]],
+        [[1, -1, 0], [0, -1, -1], [1, -1, -1]],
+        [[1, -1, 0], [0, -1, 1], [1, -1, 1]],
+        [[-1, -1, 0], [0, -1, 1], [-1, -1, 1]]
+      ]
+    },
+    { // +X East
+      dir: [1, 0, 0], shade: 0.87, matPick: (t) => (t === 'grass' ? 'grassSide' : t),
+      corners: [[0.5, -0.5, 0.5], [0.5, -0.5, -0.5], [0.5, 0.5, -0.5], [0.5, 0.5, 0.5]],
+      uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
+      aoDirs: [
+        [[1, -1, 0], [1, 0, 1], [1, -1, 1]],
+        [[1, -1, 0], [1, 0, -1], [1, -1, -1]],
+        [[1, 1, 0], [1, 0, -1], [1, 1, -1]],
+        [[1, 1, 0], [1, 0, 1], [1, 1, 1]]
+      ]
+    },
+    { // -X West
+      dir: [-1, 0, 0], shade: 0.87, matPick: (t) => (t === 'grass' ? 'grassSide' : t),
+      corners: [[-0.5, -0.5, -0.5], [-0.5, -0.5, 0.5], [-0.5, 0.5, 0.5], [-0.5, 0.5, -0.5]],
+      uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
+      aoDirs: [
+        [[-1, -1, 0], [-1, 0, -1], [-1, -1, -1]],
+        [[-1, -1, 0], [-1, 0, 1], [-1, -1, 1]],
+        [[-1, 1, 0], [-1, 0, 1], [-1, 1, 1]],
+        [[-1, 1, 0], [-1, 0, -1], [-1, 1, -1]]
+      ]
+    },
+    { // +Z South
+      dir: [0, 0, 1], shade: 0.93, matPick: (t) => (t === 'grass' ? 'grassSide' : t),
+      corners: [[-0.5, -0.5, 0.5], [0.5, -0.5, 0.5], [0.5, 0.5, 0.5], [-0.5, 0.5, 0.5]],
+      uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
+      aoDirs: [
+        [[-1, 0, 1], [0, -1, 1], [-1, -1, 1]],
+        [[1, 0, 1], [0, -1, 1], [1, -1, 1]],
+        [[1, 0, 1], [0, 1, 1], [1, 1, 1]],
+        [[-1, 0, 1], [0, 1, 1], [-1, 1, 1]]
+      ]
+    },
+    { // -Z North
+      dir: [0, 0, -1], shade: 0.93, matPick: (t) => (t === 'grass' ? 'grassSide' : t),
+      corners: [[0.5, -0.5, -0.5], [-0.5, -0.5, -0.5], [-0.5, 0.5, -0.5], [0.5, 0.5, -0.5]],
+      uvs: [[0, 0], [1, 0], [1, 1], [0, 1]],
+      aoDirs: [
+        [[1, 0, -1], [0, -1, -1], [1, -1, -1]],
+        [[-1, 0, -1], [0, -1, -1], [-1, -1, -1]],
+        [[-1, 0, -1], [0, 1, -1], [-1, 1, -1]],
+        [[1, 0, -1], [0, 1, -1], [1, 1, -1]]
+      ]
+    }
+  ];
 
   const worldGroup = new THREE.Group();
   scene.add(worldGroup);
@@ -762,6 +828,9 @@
 
     while (worldGroup.children.length > 0) {
       const child = worldGroup.children.pop();
+      if (child.geometry && child.geometry !== boxGeo && child.geometry !== flowerGeo) {
+        child.geometry.dispose();
+      }
       if (child.dispose) child.dispose();
     }
 
@@ -897,10 +966,18 @@
       placeStructureIn3D(grid, surfHeights, size, maxY, R, st, cx, cz);
     }
 
-    const buckets = {};
-    Object.keys(materials).forEach((k) => {
-      if (!k.startsWith('flower')) buckets[k] = [];
-    });
+    const waterPositions = [];
+    const portalPositions = [];
+    const meshBuffers = new Map();
+
+    function getMeshBuf(matKey) {
+      let b = meshBuffers.get(matKey);
+      if (!b) {
+        b = { pos: [], norm: [], uv: [], col: [], idx: [], vCount: 0 };
+        meshBuffers.set(matKey, b);
+      }
+      return b;
+    }
 
     function isOpaqueAt(ix, y, iz) {
       if (ix < 0 || ix >= size || iz < 0 || iz >= size || y < 0 || y > maxY) return false;
@@ -908,33 +985,89 @@
       return Boolean(b && b !== 'water' && b !== 'portal');
     }
 
+    function computeCornerAO(ix, y, iz, d1, d2, dc) {
+      const s1 = isOpaqueAt(ix + d1[0], y + d1[1], iz + d1[2]) ? 1 : 0;
+      const s2 = isOpaqueAt(ix + d2[0], y + d2[1], iz + d2[2]) ? 1 : 0;
+      const c = isOpaqueAt(ix + dc[0], y + dc[1], iz + dc[2]) ? 1 : 0;
+      const occ = (s1 && s2) ? 3 : (s1 + s2 + c);
+      return 1.0 - occ * 0.17;
+    }
+
+    let totalBlocks = 0;
     for (let ix = 0; ix < size; ix++) {
+      const wx = ix - R;
       for (let iz = 0; iz < size; iz++) {
+        const wz = iz - R;
         const col = grid[ix][iz];
         for (let y = 0; y <= maxY; y++) {
           const type = col[y];
           if (!type) continue;
-          const exposed =
-            type === 'water' ||
-            type === 'lava' ||
-            type === 'portal' ||
-            !isOpaqueAt(ix - 1, y, iz) ||
-            !isOpaqueAt(ix + 1, y, iz) ||
-            !isOpaqueAt(ix, y, iz - 1) ||
-            !isOpaqueAt(ix, y, iz + 1) ||
-            !isOpaqueAt(ix, y + 1, iz) ||
-            !isOpaqueAt(ix, y - 1, iz);
-          if (exposed && buckets[type]) buckets[type].push([ix - R, y, iz - R]);
+          if (type === 'water') {
+            waterPositions.push([wx, y, wz]);
+            totalBlocks++;
+            continue;
+          }
+          if (type === 'portal') {
+            portalPositions.push([wx, y, wz]);
+            totalBlocks++;
+            continue;
+          }
+
+          let anyFace = false;
+          const isEmissive = type === 'lava' || type === 'glowstone';
+
+          for (const face of VOXEL_FACES) {
+            const nx = ix + face.dir[0];
+            const ny = y + face.dir[1];
+            const nz = iz + face.dir[2];
+            if (isOpaqueAt(nx, ny, nz)) continue;
+
+            anyFace = true;
+            const matKey = face.matPick(type);
+            const buf = getMeshBuf(matKey);
+            const baseV = buf.vCount;
+            const aos = [];
+
+            for (let k = 0; k < 4; k++) {
+              const cr = face.corners[k];
+              buf.pos.push(wx + cr[0], y + cr[1], wz + cr[2]);
+              buf.norm.push(face.dir[0], face.dir[1], face.dir[2]);
+              buf.uv.push(face.uvs[k][0], face.uvs[k][1]);
+              const ao = isEmissive ? 1.0 : computeCornerAO(ix, y, iz, face.aoDirs[k][0], face.aoDirs[k][1], face.aoDirs[k][2]) * face.shade;
+              aos.push(ao);
+              buf.col.push(ao, ao, ao);
+            }
+
+            // Flip quad diagonal to prevent AO shading artifacts
+            if (aos[0] + aos[2] > aos[1] + aos[3]) {
+              buf.idx.push(baseV, baseV + 1, baseV + 2, baseV, baseV + 2, baseV + 3);
+            } else {
+              buf.idx.push(baseV + 1, baseV + 2, baseV + 3, baseV + 1, baseV + 3, baseV);
+            }
+            buf.vCount += 4;
+          }
+          if (anyFace) totalBlocks++;
         }
       }
     }
 
-    let totalBlocks = 0;
-    Object.keys(buckets).forEach((type) => {
-      totalBlocks += buckets[type].length;
-      const castShad = type !== 'water' && type !== 'portal';
-      addInstancedLayer(buckets[type], materials[type], boxGeo, castShad);
+    meshBuffers.forEach((b, matKey) => {
+      const mat = materials[matKey];
+      if (!mat || !b.idx.length) return;
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
+      geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.norm, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
+      geo.setIndex(b.idx);
+      const mesh = new THREE.Mesh(geo, mat);
+      mesh.castShadow = matKey !== 'lava' && matKey !== 'glowstone';
+      mesh.receiveShadow = true;
+      worldGroup.add(mesh);
     });
+
+    addInstancedLayer(waterPositions, materials.water, boxGeo, false);
+    addInstancedLayer(portalPositions, materials.portal, boxGeo, false);
     addInstancedLayer(flowerYellow, materials.flowerYellow, flowerGeo, false);
     addInstancedLayer(flowerWhite, materials.flowerWhite, flowerGeo, false);
     addInstancedLayer(flowerPink, materials.flowerPink, flowerGeo, false);
@@ -971,7 +1104,10 @@
     const dimName = state.dim === 0 ? 'overworld' : state.dim === -1 ? 'nether' : 'end';
     const structSig = (state.structures || []).map((s) => `${s.key}:${s.x},${s.z}`).join('|');
 
-    camDist = Math.max(12, Math.min(72, activeBpp * 108));
+    // Pixel-accurate 2D -> 3D scale sync from viewport height & camera FOV
+    const halfFovRad = THREE.MathUtils.degToRad(camera.fov * 0.5);
+    const viewH = container.clientHeight || 540;
+    camDist = Math.max(8, Math.min(95, (viewH * activeBpp) / (2 * Math.tan(halfFovRad))));
 
     const movedFar = Math.hypot(state.centerX - builtOrigin.x, state.centerZ - builtOrigin.z) >= 12;
     const changedWorld = dimName !== activeDimension || state.seedText !== activeSeedStr || structSig !== lastStructureSig;
@@ -1010,14 +1146,14 @@
   };
 
   window.resetSeedCamera = function () {
-    camYaw = 0;
-    camPitch = 1.24;
+    targetYaw = 0;
+    targetPitch = 1.44;
   };
 
   window.tiltSpectator3d = function () {
-    camPitch = camPitch > 0.95 ? 0.62 : 1.24;
-    camYaw = camPitch > 0.95 ? 0 : 0.58;
-    return camPitch <= 0.95;
+    targetPitch = targetPitch > 0.95 ? 0.62 : 1.44;
+    targetYaw = targetPitch > 0.95 ? 0 : 0.58;
+    return targetPitch <= 0.95;
   };
 
   window.resizeSeedWorld = function () {
