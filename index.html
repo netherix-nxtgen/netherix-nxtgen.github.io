@@ -223,22 +223,56 @@
         </div>
       </div>
 
-      <!-- 2D Map Canvas Viewport -->
-      <div id="map2dViewport" class="relative w-full h-[400px] sm:h-[540px] lg:h-[600px] rounded-2xl overflow-hidden bg-slate-950 border border-white/15">
+      <!-- Seamless 2D Map + Crossfading 3D Spectator Viewport -->
+      <div id="map2dViewport" class="relative w-full h-[420px] sm:h-[560px] lg:h-[620px] rounded-2xl overflow-hidden bg-slate-950 border border-white/15">
         <canvas id="mcSeedMap" class="w-full h-full cursor-grab active:cursor-grabbing block"></canvas>
 
+        <!-- Seamless 3D Terrain Overlay (crossfades smoothly on zoom-in) -->
+        <div id="spectator3dOverlay" class="absolute inset-0 opacity-0 pointer-events-none transition-opacity duration-150 z-[5]">
+          <div id="seedWorldCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+          <div id="hudStats3d" class="absolute top-3 right-3 px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-[11px] font-bold text-emerald-200 mono pointer-events-none shadow-lg">
+            3D Terrain
+          </div>
+        </div>
+
         <!-- Hover Coordinates Pill -->
-        <div id="mapHoverCoords" class="absolute top-7 left-14 max-w-[calc(100%-5rem)] truncate px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-bold text-white mono pointer-events-none shadow-lg">
+        <div id="mapHoverCoords" class="z-10 absolute top-7 left-14 max-w-[calc(100%-5rem)] truncate px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-bold text-white mono pointer-events-none shadow-lg">
           Hover or tap map for X, Z &amp; Biome
         </div>
 
-        <!-- Bottom-Left Seed Watermark -->
-        <div id="mapSeedWatermark" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-bold text-emerald-200 pointer-events-none shadow-lg">
-          Seed 123456 · Java 1.21
+        <!-- Bottom-Left Seed Watermark + Scale Bar -->
+        <div class="z-10 absolute bottom-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+          <div id="mapSeedWatermark" class="px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-bold text-emerald-200 shadow-lg">
+            Seed 123456 · Java 1.21
+          </div>
+          <div class="px-2.5 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 flex items-center gap-2 shadow-lg">
+            <span id="mapScaleBarLine" class="inline-block h-1.5 w-16 border-x-2 border-b-2 border-white"></span>
+            <span id="mapScaleBarText" class="mono text-[10px] font-bold text-white">200 blocks</span>
+          </div>
+        </div>
+
+        <!-- 3D Controls Strip (visible when zoomed into 3D) -->
+        <div id="spectator3dControls" class="hidden z-10 absolute top-12 right-3 flex flex-wrap justify-end items-center gap-1.5 max-w-[calc(100%-1.5rem)]">
+          <button type="button" id="tilt3dBtn" title="Toggle 3D Angle / Top-Down" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-cyan-200 transition shadow-lg">
+            <i class="fa-solid fa-cube mr-1"></i> Tilt Angle
+          </button>
+          <button type="button" id="dragModeBtn" title="Switch Left-Drag: Pan vs Orbit" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-slate-200 transition shadow-lg">
+            <i class="fa-solid fa-hand mr-1"></i> Drag: Pan
+          </button>
+          <button type="button" id="toggleXrayBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-slate-200 transition shadow-lg">
+            <i class="fa-solid fa-eye mr-1"></i> Cave X-Ray
+          </button>
+          <button type="button" id="toggleDayNightBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-slate-200 transition shadow-lg">
+            <i class="fa-solid fa-moon mr-1 text-cyan-300"></i> Night
+          </button>
+          <button type="button" id="reset3dCamBtn" title="Reset Top-Down Camera" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-amber-300 transition shadow-lg">
+            <i class="fa-solid fa-rotate-left"></i>
+          </button>
         </div>
 
         <!-- Selected Structure Action Bar -->
-        <div id="selectedPinBar" class="hidden absolute bottom-12 left-3 right-16 sm:right-auto max-w-md px-3 py-2 rounded-xl bg-slate-950/92 backdrop-blur-md border border-cyan-400/50 text-xs flex flex-wrap items-center gap-2 shadow-xl">
+        <div id="selectedPinBar" class="z-10 hidden absolute bottom-12 left-3 right-16 sm:right-auto max-w-md px-3 py-2 rounded-xl bg-slate-950/92 backdrop-blur-md border border-cyan-400/50 text-xs flex flex-wrap items-center gap-2 shadow-xl">
           <span id="selectedPinLabel" class="font-bold text-white mono text-[11px] truncate flex-1"></span>
           <button type="button" id="copySelectedTpBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 font-extrabold text-[11px] shrink-0 transition">
             <i class="fa-regular fa-copy mr-1"></i>Copy /tp
@@ -249,7 +283,7 @@
         </div>
 
         <!-- Bottom-Right Floating Zoom & Center Controls -->
-        <div class="absolute bottom-3 right-3 flex flex-col gap-1.5">
+        <div class="z-10 absolute bottom-3 right-3 flex flex-col gap-1.5">
           <button type="button" id="resetMapBtn" title="Center on Spawn (R)" aria-label="Center on Spawn" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-950/90 backdrop-blur-md border border-white/25 text-amber-300 hover:bg-slate-800 transition flex items-center justify-center shadow-lg">
             <i class="fa-solid fa-crosshairs"></i>
           </button>
@@ -259,43 +293,6 @@
           <button type="button" onclick="window.zoomSeedMap && window.zoomSeedMap(1.45)" title="Zoom Out (-)" aria-label="Zoom Out" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-950/90 backdrop-blur-md border border-white/25 text-white hover:bg-slate-800 transition flex items-center justify-center font-extrabold shadow-lg">
             <i class="fa-solid fa-minus"></i>
           </button>
-        </div>
-      </div>
-
-      <!-- 3D Voxel Seed Preview Viewport (Lazy-Loaded) -->
-      <div id="map3dViewport" class="hidden relative w-full h-[400px] sm:h-[540px] lg:h-[600px] rounded-2xl overflow-hidden bg-slate-950 border border-white/15">
-        <div id="seedWorldCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
-
-        <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
-          <span class="px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-xs font-bold text-white">
-            Seed: <span id="hudSeed" class="mono text-emerald-300">123456</span>
-          </span>
-          <span id="hudBiome" class="px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-xs font-bold text-cyan-200">
-            Plains
-          </span>
-          <span id="hudStats" class="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-xs font-bold text-amber-200">
-            Loading 3D world...
-          </span>
-        </div>
-
-        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-          <span class="px-3 py-1.5 rounded-xl bg-slate-950/85 border border-white/15 text-[11px] font-bold text-slate-200">
-            Drag to look · WASD fly · Space/Shift up/down · Scroll out for 2D Map
-          </span>
-          <div class="pointer-events-auto flex flex-wrap items-center gap-1.5">
-            <button type="button" id="toggleXrayBtn" class="px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-xs font-bold text-slate-200 transition">
-              <i class="fa-solid fa-eye mr-1"></i> Cave X-Ray
-            </button>
-            <button type="button" id="toggleDayNightBtn" class="px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-xs font-bold text-slate-200 transition">
-              <i class="fa-solid fa-moon mr-1 text-cyan-300"></i> Night
-            </button>
-            <button type="button" id="reset3dCamBtn" class="px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-xs font-bold text-amber-300 transition">
-              <i class="fa-solid fa-rotate-left mr-1"></i> Reset
-            </button>
-            <button type="button" id="backTo2dBtn" class="px-3 py-1.5 rounded-xl bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-xs font-bold text-emerald-200 transition">
-              <i class="fa-solid fa-map mr-1"></i> 2D Map
-            </button>
-          </div>
         </div>
       </div>
 
