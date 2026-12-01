@@ -1,0 +1,240 @@
+/* Netherix Voxel — Modular Styles & Biome Themes */
+:root {
+  --bg-top: #0ea5e9;
+  --bg-mid: #1e3a8a;
+  --bg-bottom: #0f172a;
+  --accent-primary: #10b981;
+  --accent-secondary: #22d3ee;
+  --accent-gold: #fbbf24;
+  --glass-bg: rgba(15, 23, 42, 0.48);
+  --glass-border: rgba(255, 255, 255, 0.22);
+  --glow-color: rgba(34, 211, 238, 0.35);
+}
+
+/* Biome Theme Overrides */
+body[data-biome="overworld"] {
+  --bg-top: #0284c7;
+  --bg-mid: #0f3d5e;
+  --bg-bottom: #061826;
+  --accent-primary: #10b981;
+  --accent-secondary: #22d3ee;
+  --accent-gold: #fbbf24;
+  --glow-color: rgba(56, 189, 248, 0.38);
+}
+
+body[data-biome="nether"] {
+  --bg-top: #7f1d1d;
+  --bg-mid: #450a0a;
+  --bg-bottom: #140505;
+  --accent-primary: #f97316;
+  --accent-secondary: #fbbf24;
+  --accent-gold: #ef4444;
+  --glow-color: rgba(249, 115, 22, 0.42);
+}
+
+body[data-biome="end"] {
+  --bg-top: #3b0764;
+  --bg-mid: #1e1b4b;
+  --bg-bottom: #090514;
+  --accent-primary: #c084fc;
+  --accent-secondary: #22d3ee;
+  --accent-gold: #f472b6;
+  --glow-color: rgba(192, 132, 252, 0.42);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: 'Nunito', sans-serif;
+  color: #f8fafc;
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-mid) 45%, var(--bg-bottom) 100%);
+  background-attachment: fixed;
+  transition: background 0.8s ease;
+  overflow-x: hidden;
+}
+
+.font-voxel {
+  font-family: 'Silkscreen', cursive;
+  letter-spacing: 0.03em;
+}
+
+/* Glassmorphism UI Cards */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(18px) saturate(160%);
+  -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid var(--glass-border);
+  border-top-color: rgba(255, 255, 255, 0.38);
+  border-left-color: rgba(255, 255, 255, 0.28);
+  box-shadow:
+    0 20px 45px -15px rgba(0, 0, 0, 0.55),
+    0 0 28px -10px var(--glow-color),
+    inset 0 1px 1px rgba(255, 255, 255, 0.22);
+  transition: transform 0.25s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+/* 3D Logo Cube */
+.logo-cube-wrap {
+  width: 36px;
+  height: 36px;
+  perspective: 300px;
+}
+
+.logo-cube {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+  animation: spinLogo 10s linear infinite;
+}
+
+.logo-face {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  border-radius: 6px;
+}
+
+.lf-front  { transform: rotateY(0deg) translateZ(18px); background: linear-gradient(135deg, #10b981, #059669); }
+.lf-back   { transform: rotateY(180deg) translateZ(18px); background: linear-gradient(135deg, #22d3ee, #0284c7); }
+.lf-right  { transform: rotateY(90deg) translateZ(18px); background: linear-gradient(135deg, #fbbf24, #d97706); }
+.lf-left   { transform: rotateY(-90deg) translateZ(18px); background: linear-gradient(135deg, #34d399, #059669); }
+.lf-top    { transform: rotateX(90deg) translateZ(18px); background: linear-gradient(135deg, #6ee7b7, #10b981); }
+.lf-bottom { transform: rotateX(-90deg) translateZ(18px); background: #78350f; }
+
+@keyframes spinLogo {
+  0%   { transform: rotateX(-18deg) rotateY(0deg); }
+  100% { transform: rotateX(-18deg) rotateY(360deg); }
+}
+
+/* Glowing CTA Button */
+.btn-glow {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  box-shadow: 0 6px 0 rgba(0, 0, 0, 0.35), 0 0 24px var(--glow-color);
+  transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.2s ease;
+}
+
+.btn-glow:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.35), 0 0 34px var(--glow-color);
+}
+
+.btn-glow:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+/* Sound-wave Visual Feedback Rings */
+.sound-wave-container {
+  position: relative;
+}
+
+.sound-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 44px;
+  height: 44px;
+  border-radius: 9999px;
+  border: 2px solid var(--accent-secondary);
+  transform: translate(-50%, -50%) scale(0.4);
+  opacity: 0.95;
+  pointer-events: none;
+  animation: soundPulse 0.75s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes soundPulse {
+  0%   { transform: translate(-50%, -50%) scale(0.4); opacity: 0.95; }
+  100% { transform: translate(-50%, -50%) scale(3.4); opacity: 0; }
+}
+
+/* Bounce Animation on Showcase Click */
+@keyframes voxelBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  35%      { transform: translateY(-10px) scale(1.04); }
+  70%      { transform: translateY(2px) scale(0.98); }
+}
+
+.bounce-hit {
+  animation: voxelBounce 0.42s ease;
+}
+
+/* 3D Tilt Adventure Cards */
+.adventure-wrap {
+  perspective: 1100px;
+}
+
+.adventure-card {
+  transform-style: preserve-3d;
+  transition: transform 0.2s ease-out, box-shadow 0.25s ease;
+}
+
+.adventure-card:hover {
+  box-shadow:
+    0 28px 55px -15px rgba(0, 0, 0, 0.7),
+    0 0 34px -8px var(--glow-color);
+}
+
+/* Biome Switcher Active State */
+.biome-btn.active {
+  background: linear-gradient(135deg, var(--accent-primary), var(--accent-secondary));
+  color: #0f172a;
+  font-weight: 800;
+  border-color: rgba(255, 255, 255, 0.6);
+  box-shadow: 0 0 20px var(--glow-color);
+}
+
+/* Hero & Map Canvas Containers */
+#heroCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#mcSeedMap,
+#seedWorldCanvas {
+  touch-action: none;
+  display: block;
+}
+
+/* Subtle Custom Scrollbars */
+.thin-scroll::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+.thin-scroll::-webkit-scrollbar-track {
+  background: rgba(15, 23, 42, 0.4);
+  border-radius: 9999px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(52, 211, 153, 0.6);
+}
+
+/* Toast Notification */
+.netherix-toast {
+  transition: opacity 0.22s ease, transform 0.22s ease;
+}
+
+/* Elytra Rocket Hover */
+.elytra-btn:hover i {
+  transform: translateY(-4px) rotate(-12deg);
+}
+.elytra-btn i {
+  transition: transform 0.25s ease;
+}
