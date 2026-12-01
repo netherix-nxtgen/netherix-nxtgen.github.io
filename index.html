@@ -1,0 +1,504 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Netherix — Next-Gen Minecraft Seed Atlas</title>
+  <meta name="description" content="Netherix Seed Atlas: explore real Minecraft Java Edition biome maps, spawn coordinates, villages, ancient cities, trial chambers, 3D voxel previews, and Good vs. Bad Seed ratings.">
+  <meta name="robots" content="index, follow">
+  <meta name="theme-color" content="#061826">
+  <link rel="canonical" href="https://netherix-nxtgen.github.io/">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230f172a'/%3E%3Crect x='10' y='10' width='44' height='44' rx='8' fill='%2310b981'/%3E%3Crect x='10' y='26' width='44' height='28' rx='6' fill='%2378350f'/%3E%3Crect x='18' y='16' width='8' height='8' fill='%236ee7b7'/%3E%3Crect x='36' y='18' width='10' height='6' fill='%2322d3ee'/%3E%3C/svg%3E">
+
+  <!-- Open Graph & Twitter Metadata -->
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Netherix — Next-Gen Minecraft Seed Atlas">
+  <meta property="og:description" content="Explore real Minecraft Java Edition biome maps, spawn points, structures, Nether 8:1 coordinates, and 3D voxel seed previews directly in your browser.">
+  <meta property="og:url" content="https://netherix-nxtgen.github.io/">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Netherix — Next-Gen Minecraft Seed Atlas">
+  <meta name="twitter:description" content="Explore real Minecraft Java Edition biome maps, structures, and 3D seed previews in WebAssembly.">
+
+  <!-- Structured Data -->
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "Netherix Seed Atlas",
+      "url": "https://netherix-nxtgen.github.io/",
+      "applicationCategory": "GameApplication",
+      "operatingSystem": "Web Browser",
+      "description": "Interactive Minecraft Java Edition seed map viewer powered by Cubiomes WebAssembly, featuring biome maps, structure finder, Nether portal coordinates, and 3D voxel preview."
+    }
+  </script>
+
+  <!-- Google AdSense Verification Script -->
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3400308940262006" crossorigin="anonymous"></script>
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+  <style>
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .dim-pill-btn.active,
+    .view-mode-btn.active {
+      background: linear-gradient(135deg, rgba(16, 185, 129, 0.35), rgba(34, 211, 238, 0.25));
+      border-color: rgba(52, 211, 153, 0.75);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.3);
+    }
+  </style>
+</head>
+<body data-biome="overworld" class="min-h-screen flex flex-col justify-between relative">
+
+  <!-- Top Brand Navbar -->
+  <header class="sticky top-0 z-50 border-b border-white/15 bg-slate-950/80 backdrop-blur-2xl">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <a href="#" class="flex items-center gap-3 shrink-0">
+        <div class="logo-cube-wrap">
+          <div class="logo-cube">
+            <div class="logo-face lf-front"></div>
+            <div class="logo-face lf-back"></div>
+            <div class="logo-face lf-right"></div>
+            <div class="logo-face lf-left"></div>
+            <div class="logo-face lf-top"></div>
+            <div class="logo-face lf-bottom"></div>
+          </div>
+        </div>
+        <div>
+          <span class="font-voxel text-base sm:text-lg font-bold text-white tracking-wider block leading-none">NETHERIX</span>
+          <span class="text-[10px] font-extrabold text-emerald-300 uppercase tracking-widest">Seed Atlas 360</span>
+        </div>
+      </a>
+
+      <nav aria-label="Primary Navigation" class="hidden lg:flex items-center gap-5 text-xs font-extrabold text-slate-200">
+        <a href="#guide" class="hover:text-emerald-300 transition">Seed Guide</a>
+        <a href="about.html" class="hover:text-emerald-300 transition">About</a>
+        <a href="privacy.html" class="hover:text-emerald-300 transition">Privacy</a>
+        <a href="terms.html" class="hover:text-emerald-300 transition">Terms</a>
+        <a href="contact.html" class="hover:text-emerald-300 transition">Contact</a>
+      </nav>
+
+      <div class="flex items-center gap-2 sm:gap-3 text-[11px] sm:text-xs min-w-0">
+        <span class="hidden md:inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full glass-card font-bold text-emerald-200 truncate max-w-[340px]" id="hudSpawn">
+          <i class="fa-solid fa-location-dot text-rose-400"></i> Spawn: Calculating...
+        </span>
+        <span id="engineStatus" class="px-3 py-1.5 rounded-full glass-card font-bold text-cyan-200 truncate">
+          Loading Cubiomes...
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Netherix Seed Atlas -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5 sm:space-y-6 w-full flex-1">
+
+    <!-- Modern Glass Command Bar -->
+    <section class="glass-card rounded-3xl p-4 sm:p-6 space-y-4 sm:space-y-5 border border-white/20">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 sm:gap-4">
+        <!-- Left: Seed Input & Quick Actions -->
+        <form id="seedForm" class="flex-1 flex flex-wrap sm:flex-nowrap items-center gap-2">
+          <div class="relative flex-1 min-w-[180px] w-full sm:w-auto">
+            <i class="fa-solid fa-seedling absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-300 text-sm"></i>
+            <input
+              id="seedInput"
+              type="text"
+              value="123456"
+              aria-label="Minecraft Java Seed"
+              placeholder="Enter any Java seed (number or word)..."
+              class="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-slate-950/75 border border-white/20 text-sm font-bold text-white placeholder-slate-400 outline-none focus:border-emerald-400 focus:ring-2 focus:ring-emerald-400/20 transition"
+            >
+          </div>
+          <button type="submit" class="btn-glow px-4 sm:px-5 py-2.5 rounded-2xl font-voxel text-xs text-slate-950 font-bold shrink-0">
+            Explore
+          </button>
+          <button type="button" id="recentSeedsBtn" title="Recent Seeds" aria-label="Recent Seeds" class="px-3 py-2.5 rounded-2xl glass-card text-xs font-extrabold text-slate-200 hover:bg-white/15 transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-clock-rotate-left"></i> <span class="hidden sm:inline">Seeds</span>
+          </button>
+          <button type="button" id="randomSeedBtn" title="Random Seed" aria-label="Random Seed" class="px-3 py-2.5 rounded-2xl glass-card text-xs font-extrabold text-amber-200 hover:bg-white/15 transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-dice"></i> <span class="hidden sm:inline">Random</span>
+          </button>
+          <button type="button" id="shareSeedBtn" title="Copy Share Link" aria-label="Share Seed Link" class="px-3 py-2.5 rounded-2xl glass-card text-xs font-extrabold text-cyan-200 hover:bg-white/15 transition flex items-center gap-1.5 shrink-0">
+            <i class="fa-solid fa-share-nodes"></i> <span class="hidden sm:inline">Share</span>
+          </button>
+        </form>
+
+        <!-- Right: Dimension Pills + Version -->
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="flex items-center p-1 rounded-2xl bg-slate-950/70 border border-white/15 gap-1">
+            <button type="button" data-dim="0" class="dim-pill-btn active px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-extrabold text-slate-200 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-sun text-amber-300"></i> Overworld
+            </button>
+            <button type="button" data-dim="-1" class="dim-pill-btn px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-extrabold text-slate-200 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-fire text-orange-400"></i> Nether
+            </button>
+            <button type="button" data-dim="1" class="dim-pill-btn px-2.5 sm:px-3 py-1.5 rounded-xl border border-transparent text-xs font-extrabold text-slate-200 transition flex items-center gap-1.5">
+              <i class="fa-solid fa-dragon text-purple-300"></i> End
+            </button>
+          </div>
+
+          <select id="versionSelect" aria-label="Minecraft Java Edition Version" class="px-3 py-2 rounded-2xl bg-slate-950/75 border border-white/20 text-xs font-extrabold text-white outline-none focus:border-emerald-400">
+            <optgroup label="Latest Java Edition">
+              <option value="1.21" selected>Java 1.21+</option>
+              <option value="1.20">Java 1.20</option>
+              <option value="1.19">Java 1.19</option>
+              <option value="1.19.2">Java 1.19.2</option>
+              <option value="1.18">Java 1.18</option>
+            </optgroup>
+            <optgroup label="Classic Java (1.17 – 1.8)">
+              <option value="1.17">Java 1.17</option>
+              <option value="1.16">Java 1.16</option>
+              <option value="1.15">Java 1.15</option>
+              <option value="1.14">Java 1.14</option>
+              <option value="1.13">Java 1.13</option>
+              <option value="1.12">Java 1.12</option>
+              <option value="1.11">Java 1.11</option>
+              <option value="1.10">Java 1.10</option>
+              <option value="1.9">Java 1.9</option>
+              <option value="1.8">Java 1.8</option>
+            </optgroup>
+            <optgroup label="Legacy Java (1.7 – 1.0)">
+              <option value="1.7">Java 1.7</option>
+              <option value="1.6">Java 1.6</option>
+              <option value="1.5">Java 1.5</option>
+              <option value="1.4">Java 1.4</option>
+              <option value="1.3">Java 1.3</option>
+              <option value="1.2">Java 1.2</option>
+              <option value="1.1">Java 1.1</option>
+              <option value="1.0">Java 1.0</option>
+            </optgroup>
+          </select>
+        </div>
+      </div>
+
+      <!-- Dimension-Filtered Features + Quick Try Seeds -->
+      <div class="pt-3.5 border-t border-white/10 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+        <div class="flex items-center gap-2 min-w-0 flex-1">
+          <div id="featuresBar" class="thin-scroll flex items-center gap-1.5 overflow-x-auto pb-1"></div>
+          <div class="flex items-center gap-1 shrink-0 pb-1">
+            <button type="button" id="featuresAllBtn" title="Enable all structure markers" class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 transition">All</button>
+            <button type="button" id="featuresResetBtn" title="Reset default markers" class="px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 transition">Default</button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px] shrink-0">
+          <span class="text-slate-300 font-bold mr-1">Try Seeds:</span>
+          <button type="button" data-seed="123456" class="quick-seed-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold mono transition">123456</button>
+          <button type="button" data-seed="-452910293" class="quick-seed-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold mono transition">-452910293</button>
+          <button type="button" data-seed="netherix" class="quick-seed-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-emerald-200 font-bold mono transition">netherix</button>
+          <button type="button" data-seed="88888888" class="quick-seed-btn px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 font-bold mono transition">88888888</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Full-Width Framed Crystal Map Viewport + 3D Voxel Preview -->
+    <section id="mapCardWrap" class="glass-card rounded-3xl p-2.5 sm:p-3 border border-white/25 shadow-[0_0_50px_-15px_rgba(16,185,129,0.28)] space-y-2.5">
+      <!-- Top Viewport Mode & Action Strip -->
+      <div class="px-1.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center p-1 rounded-2xl bg-slate-950/75 border border-white/15 gap-1">
+          <button type="button" id="toggle2dBtn" class="view-mode-btn active px-3 py-1.5 rounded-xl border border-transparent text-xs font-extrabold text-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-map text-emerald-300"></i> 2D Cubiomes Map
+          </button>
+          <button type="button" id="toggle3dBtn" class="view-mode-btn px-3 py-1.5 rounded-xl border border-transparent text-xs font-extrabold text-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-cubes text-cyan-300"></i> 3D Voxel Preview
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <span id="mapZoomBadge" class="hidden sm:inline-flex px-2.5 py-1 rounded-xl bg-slate-950/75 border border-white/15 mono text-[11px] font-bold text-slate-300">
+            1 px = 6.0 blk
+          </span>
+          <button type="button" id="exportMapBtn" title="Save Map as PNG" aria-label="Save Map as PNG" class="px-3 py-1.5 rounded-xl bg-slate-950/80 hover:bg-slate-800 border border-white/20 text-xs font-bold text-slate-200 transition flex items-center gap-1.5">
+            <i class="fa-solid fa-camera text-emerald-300"></i> <span class="hidden sm:inline">Save PNG</span>
+          </button>
+          <button type="button" id="fullscreenMapBtn" title="Fullscreen (F)" aria-label="Toggle Fullscreen" class="w-8 h-8 rounded-xl bg-slate-950/85 border border-white/20 text-white hover:bg-slate-800 transition flex items-center justify-center">
+            <i class="fa-solid fa-expand text-xs"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2D Map Canvas Viewport -->
+      <div id="map2dViewport" class="relative w-full h-[400px] sm:h-[540px] lg:h-[600px] rounded-2xl overflow-hidden bg-slate-950 border border-white/15">
+        <canvas id="mcSeedMap" class="w-full h-full cursor-grab active:cursor-grabbing block"></canvas>
+
+        <!-- Hover Coordinates Pill -->
+        <div id="mapHoverCoords" class="absolute top-7 left-14 max-w-[calc(100%-5rem)] truncate px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-bold text-white mono pointer-events-none shadow-lg">
+          Hover or tap map for X, Z &amp; Biome
+        </div>
+
+        <!-- Bottom-Left Seed Watermark -->
+        <div id="mapSeedWatermark" class="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-[11px] sm:text-xs font-bold text-emerald-200 pointer-events-none shadow-lg">
+          Seed 123456 · Java 1.21
+        </div>
+
+        <!-- Selected Structure Action Bar -->
+        <div id="selectedPinBar" class="hidden absolute bottom-12 left-3 right-16 sm:right-auto max-w-md px-3 py-2 rounded-xl bg-slate-950/92 backdrop-blur-md border border-cyan-400/50 text-xs flex flex-wrap items-center gap-2 shadow-xl">
+          <span id="selectedPinLabel" class="font-bold text-white mono text-[11px] truncate flex-1"></span>
+          <button type="button" id="copySelectedTpBtn" class="px-2.5 py-1 rounded-lg bg-emerald-500/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 font-extrabold text-[11px] shrink-0 transition">
+            <i class="fa-regular fa-copy mr-1"></i>Copy /tp
+          </button>
+          <button type="button" id="clearSelectedPinBtn" aria-label="Close pin details" class="text-slate-400 hover:text-white px-1">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+
+        <!-- Bottom-Right Floating Zoom & Center Controls -->
+        <div class="absolute bottom-3 right-3 flex flex-col gap-1.5">
+          <button type="button" id="resetMapBtn" title="Center on Spawn (R)" aria-label="Center on Spawn" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-950/90 backdrop-blur-md border border-white/25 text-amber-300 hover:bg-slate-800 transition flex items-center justify-center shadow-lg">
+            <i class="fa-solid fa-crosshairs"></i>
+          </button>
+          <button type="button" onclick="window.zoomSeedMap && window.zoomSeedMap(0.65)" title="Zoom In (+)" aria-label="Zoom In" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-950/90 backdrop-blur-md border border-white/25 text-white hover:bg-slate-800 transition flex items-center justify-center font-extrabold shadow-lg">
+            <i class="fa-solid fa-plus"></i>
+          </button>
+          <button type="button" onclick="window.zoomSeedMap && window.zoomSeedMap(1.45)" title="Zoom Out (-)" aria-label="Zoom Out" class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-slate-950/90 backdrop-blur-md border border-white/25 text-white hover:bg-slate-800 transition flex items-center justify-center font-extrabold shadow-lg">
+            <i class="fa-solid fa-minus"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3D Voxel Seed Preview Viewport (Lazy-Loaded) -->
+      <div id="map3dViewport" class="hidden relative w-full h-[400px] sm:h-[540px] lg:h-[600px] rounded-2xl overflow-hidden bg-slate-950 border border-white/15">
+        <div id="seedWorldCanvas" class="w-full h-full cursor-grab active:cursor-grabbing"></div>
+
+        <div class="absolute top-3 left-3 flex flex-wrap items-center gap-2 pointer-events-none">
+          <span class="px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-xs font-bold text-white">
+            Seed: <span id="hudSeed" class="mono text-emerald-300">123456</span>
+          </span>
+          <span id="hudBiome" class="px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-xs font-bold text-cyan-200">
+            Plains
+          </span>
+          <span id="hudStats" class="hidden sm:inline-block px-3 py-1.5 rounded-xl bg-slate-950/85 backdrop-blur-md border border-white/20 text-xs font-bold text-amber-200">
+            Loading 3D world...
+          </span>
+        </div>
+
+        <div class="absolute bottom-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+          <span class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-white/15 text-[11px] font-bold text-slate-300">
+            Drag to orbit · Scroll to zoom · WASD / Arrows to pan
+          </span>
+          <button type="button" id="reset3dCamBtn" class="pointer-events-auto px-3 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-xs font-bold text-amber-300 transition">
+            <i class="fa-solid fa-rotate-left mr-1"></i> Reset Camera
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom Map Toolbar: Go To (X, Z), Highlight Biomes, Grid Lines, Terrain + Biome Legend -->
+      <div id="map2dToolbar" class="space-y-2 px-1.5 py-1">
+        <div class="flex flex-wrap items-center justify-between gap-3 text-xs">
+          <form id="gotoForm" class="flex flex-wrap items-center gap-2">
+            <span class="font-extrabold text-slate-300">Go to:</span>
+            <input id="gotoX" type="number" aria-label="Go to X coordinate" placeholder="X" class="w-20 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white mono outline-none focus:border-cyan-300">
+            <input id="gotoZ" type="number" aria-label="Go to Z coordinate" placeholder="Z" class="w-20 px-2.5 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white mono outline-none focus:border-cyan-300">
+            <button type="submit" class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 font-extrabold text-white transition">Go</button>
+          </form>
+
+          <div class="flex flex-wrap items-center gap-3">
+            <select id="highlightBiomeSelect" aria-label="Highlight Biome" class="px-3 py-1.5 rounded-xl bg-slate-950/80 border border-white/20 text-xs font-bold text-white outline-none focus:border-emerald-400">
+              <option value="">Highlight Biome (All)</option>
+              <option value="plains">Plains</option>
+              <option value="cherry">Cherry Grove</option>
+              <option value="desert">Desert</option>
+              <option value="jungle">Jungle</option>
+              <option value="mushroom">Mushroom Fields</option>
+              <option value="deep dark">Deep Dark</option>
+              <option value="ocean">Ocean</option>
+              <option value="snow">Snowy Biomes</option>
+            </select>
+
+            <label class="inline-flex items-center gap-1.5 font-bold text-slate-200 cursor-pointer">
+              <input id="toggleGrid" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5"> Grid Lines
+            </label>
+
+            <label class="inline-flex items-center gap-1.5 font-bold text-slate-200 cursor-pointer">
+              <input id="toggleTerrain" type="checkbox" checked class="accent-emerald-400 w-3.5 h-3.5"> Terrain
+            </label>
+          </div>
+        </div>
+
+        <!-- Live Biome Coverage Legend -->
+        <div class="flex items-center gap-2 pt-1.5 border-t border-white/10">
+          <span class="text-[11px] font-extrabold text-slate-400 shrink-0">Biomes in view:</span>
+          <div id="biomeLegendList" class="thin-scroll flex items-center gap-1.5 overflow-x-auto pb-0.5"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Good Seed vs Bad Seed Analyzer + Nearest Structures -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-stretch">
+      <div class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">World Quality Check</span>
+            <h2 class="font-voxel text-base sm:text-lg text-white">Good / Bad Seed Rating</h2>
+          </div>
+          <span id="seedScoreVal" class="font-voxel text-xl sm:text-2xl text-emerald-300">-- / 10</span>
+        </div>
+        <div>
+          <span id="seedVerdictBadge" class="inline-block px-3.5 py-1 rounded-full text-xs font-extrabold border bg-slate-800 text-slate-200 border-white/20">
+            Analyzing...
+          </span>
+        </div>
+        <ul id="seedReasonsList" class="text-xs text-slate-200/90 space-y-2 leading-relaxed">
+          <li>• Checking spawn safety, ocean ratio, and nearby villages...</li>
+        </ul>
+      </div>
+
+      <div class="lg:col-span-7 glass-card rounded-3xl p-5 sm:p-6 flex flex-col">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <h3 class="font-voxel text-sm sm:text-base text-white">
+              <i class="fa-solid fa-compass text-cyan-300 mr-1.5"></i> Structures Nearby
+            </h3>
+            <span id="structureCountBadge" class="px-2 py-0.5 rounded-full bg-white/10 text-[11px] font-bold text-emerald-200">0 found</span>
+          </div>
+          <select id="structureTypeFilter" aria-label="Filter nearby structures by type" class="px-2.5 py-1 rounded-xl bg-slate-950/80 border border-white/20 text-[11px] font-bold text-white outline-none focus:border-cyan-300">
+            <option value="">All Enabled Types</option>
+          </select>
+        </div>
+        <div id="nearbyStructuresList" class="thin-scroll grid grid-cols-1 sm:grid-cols-2 gap-x-3 gap-y-1 overflow-y-auto max-h-60 pr-1">
+          <div class="text-xs text-slate-300">Scanning structures...</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Rich Editorial Seed Guide, Featured Seeds & FAQ (User Value & AdSense Readiness) -->
+    <section id="guide" class="glass-card rounded-3xl p-5 sm:p-7 space-y-6">
+      <div class="space-y-2">
+        <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">Player Handbook</span>
+        <h2 class="font-voxel text-lg sm:text-xl text-white">Complete Guide to Minecraft Java Seed Exploration</h2>
+        <p class="text-xs sm:text-sm text-slate-200/85 leading-relaxed">
+          Netherix runs the open-source <strong>Cubiomes</strong> Minecraft Java Edition world-generation engine in WebAssembly directly in your browser. Whether you are planning a long-term survival base, hunting a nearby Ancient City or Trial Chambers, or linking Nether portals for speedrunning, this atlas lets you inspect exact coordinates before generating your world.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+        <article class="p-4 rounded-2xl bg-slate-950/55 border border-white/10 space-y-2">
+          <h3 class="font-voxel text-sm text-emerald-300">1. Text vs. Numeric Seeds</h3>
+          <p class="text-xs text-slate-200/85 leading-relaxed">
+            In Minecraft Java Edition, any word or phrase you type into the seed box is converted into a 32-bit integer using Java's <code>String.hashCode()</code> algorithm. Numeric seeds between 64-bit signed limits work directly. Entering <code>0</code> or leaving the box empty falls back to seed <code>0</code>.
+          </p>
+        </article>
+        <article class="p-4 rounded-2xl bg-slate-950/55 border border-white/10 space-y-2">
+          <h3 class="font-voxel text-sm text-cyan-300">2. Nether 8:1 Portal Linking</h3>
+          <p class="text-xs text-slate-200/85 leading-relaxed">
+            Every 1 block moved in the Nether equals 8 blocks in the Overworld. Hover anywhere on the Netherix map to see instant converted <strong>N(...)</strong> or <strong>OW(...)</strong> coordinates, making it easy to build a Nether hub connecting Villages, Monuments, and Fortresses.
+          </p>
+        </article>
+        <article class="p-4 rounded-2xl bg-slate-950/55 border border-white/10 space-y-2">
+          <h3 class="font-voxel text-sm text-amber-300">3. Slime Chunks &amp; Terrain</h3>
+          <p class="text-xs text-slate-200/85 leading-relaxed">
+            Zoom in close on the Overworld map and toggle the <strong>Slime Chunks</strong> icon to reveal valid 16&times;16 slime chunks (where slimes spawn below Y=40 regardless of light). Use the <strong>Highlight Biome</strong> menu to spotlight rare biomes like Cherry Grove, Mushroom Fields, or Deep Dark.
+          </p>
+        </article>
+      </div>
+
+      <!-- Featured Curated Seeds -->
+      <div class="pt-4 border-t border-white/15 space-y-3">
+        <h3 class="font-voxel text-sm sm:text-base text-white">Featured Java 1.21+ Seeds to Try</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <button type="button" data-seed="123456" class="quick-seed-btn text-left p-3.5 rounded-2xl bg-slate-950/60 hover:bg-white/10 border border-white/15 space-y-1 transition">
+            <div class="flex items-center justify-between">
+              <span class="mono font-bold text-emerald-300">123456</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-emerald-400/20 text-emerald-200 font-bold">9.8 / 10</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">Mangrove Swamp spawn with Trial Chambers at 233m and high biome diversity nearby.</p>
+          </button>
+          <button type="button" data-seed="-452910293" class="quick-seed-btn text-left p-3.5 rounded-2xl bg-slate-950/60 hover:bg-white/10 border border-white/15 space-y-1 transition">
+            <div class="flex items-center justify-between">
+              <span class="mono font-bold text-cyan-300">-452910293</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-400/20 text-cyan-200 font-bold">Adventure</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">Classic negative seed packed with coastal structures, ruined portals, and varied Overworld terrain.</p>
+          </button>
+          <button type="button" data-seed="netherix" class="quick-seed-btn text-left p-3.5 rounded-2xl bg-slate-950/60 hover:bg-white/10 border border-white/15 space-y-1 transition">
+            <div class="flex items-center justify-between">
+              <span class="mono font-bold text-emerald-300">netherix</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-purple-400/20 text-purple-200 font-bold">Word Seed</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">Demonstrates Java text-to-seed hashing with balanced land biomes and nearby exploration targets.</p>
+          </button>
+          <button type="button" data-seed="88888888" class="quick-seed-btn text-left p-3.5 rounded-2xl bg-slate-950/60 hover:bg-white/10 border border-white/15 space-y-1 transition">
+            <div class="flex items-center justify-between">
+              <span class="mono font-bold text-amber-300">88888888</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-400/20 text-amber-200 font-bold">Showcase</span>
+            </div>
+            <p class="text-slate-300 leading-relaxed">Repeating-digit seed great for testing Nether Fortress routing and End City distances.</p>
+          </button>
+        </div>
+      </div>
+
+      <!-- Frequently Asked Questions -->
+      <div class="pt-4 border-t border-white/15 space-y-3">
+        <h3 class="font-voxel text-sm sm:text-base text-white">Frequently Asked Questions</h3>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="space-y-1">
+            <h4 class="font-extrabold text-emerald-200">How accurate are the structure coordinates?</h4>
+            <p class="text-slate-300 leading-relaxed">Structure positions and biome checks use Cubiomes WebAssembly, which mirrors Minecraft Java Edition world generation. Occasional structures may fail to spawn in-game if terrain carving or world-border conditions block placement.</p>
+          </div>
+          <div class="space-y-1">
+            <h4 class="font-extrabold text-emerald-200">How do I teleport to a structure in Minecraft?</h4>
+            <p class="text-slate-300 leading-relaxed">Click any pin on the map or click the copy icon next to a structure in <strong>Structures Nearby</strong> to copy <code>/tp @s X ~ Z</code>, then paste it into Minecraft chat (with cheats enabled).</p>
+          </div>
+          <div class="space-y-1">
+            <h4 class="font-extrabold text-emerald-200">How does the Good / Bad Seed Rating work?</h4>
+            <p class="text-slate-300 leading-relaxed">Overworld seeds are scored out of 10 using spawn safety (land vs. ocean), land percentage around spawn, Village proximity, nearby loot structures, and biome variety. Nether and End views score Fortresses, Bastions, and End Cities.</p>
+          </div>
+          <div class="space-y-1">
+            <h4 class="font-extrabold text-emerald-200">Does Netherix store my seeds or personal data?</h4>
+            <p class="text-slate-300 leading-relaxed">No. All generation runs locally in your browser. Recent seeds are saved only in your local browser storage. Read our full <a href="privacy.html" class="text-cyan-300 underline">Privacy Policy</a> and <a href="terms.html" class="text-cyan-300 underline">Terms</a>.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-t border-white/15 text-[11px] text-slate-300/85 flex flex-wrap justify-between gap-2" id="privacy">
+        <span><strong class="text-white">Pages:</strong> <a href="about.html" class="text-cyan-300 underline mr-2">About Us</a> <a href="privacy.html" class="text-cyan-300 underline mr-2">Privacy Policy</a> <a href="terms.html" class="text-cyan-300 underline mr-2">Terms &amp; Disclaimer</a> <a href="contact.html" class="text-cyan-300 underline">Contact</a></span>
+        <span><strong class="text-white">Contact:</strong> <a href="mailto:admin@netherix.netlify.app" class="text-cyan-300 underline">admin@netherix.netlify.app</a></span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Recent Seeds Modal -->
+  <div id="recentSeedsModal" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass-card rounded-3xl max-w-md w-full p-6 space-y-4">
+      <div class="flex items-center justify-between border-b border-white/15 pb-3">
+        <h3 class="font-voxel text-base text-white">Recent Seeds</h3>
+        <button type="button" id="closeRecentModal" aria-label="Close Recent Seeds" class="text-slate-300 hover:text-white"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div id="recentSeedsList" class="thin-scroll space-y-2 max-h-64 overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="netherixToast" role="status" aria-live="polite" class="netherix-toast fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-slate-950/95 border border-emerald-400/60 text-xs font-extrabold text-emerald-200 shadow-2xl opacity-0 translate-y-2 pointer-events-none">
+  </div>
+
+  <!-- Footer -->
+  <footer class="border-t border-white/15 bg-slate-950/65 backdrop-blur-xl py-5 sm:py-6">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
+      <div class="flex flex-wrap items-center justify-center md:justify-start gap-3">
+        <span class="font-voxel text-sm text-white">NETHERIX</span>
+        <span class="text-xs text-slate-300">&copy; 2026 &bull; Not an official Minecraft product</span>
+      </div>
+      <nav aria-label="Footer Navigation" class="flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-300">
+        <a href="about.html" class="hover:text-white transition">About</a>
+        <a href="privacy.html" class="hover:text-white transition">Privacy Policy</a>
+        <a href="terms.html" class="hover:text-white transition">Terms</a>
+        <a href="contact.html" class="hover:text-white transition">Contact</a>
+      </nav>
+      <button type="button" id="backToTop" class="elytra-btn btn-glow px-4 py-2 rounded-xl font-voxel text-xs text-slate-950 font-bold flex items-center gap-2">
+        <i class="fa-solid fa-rocket"></i> Top
+      </button>
+    </div>
+  </footer>
+
+  <!-- App Module -->
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

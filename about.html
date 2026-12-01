@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>About Us — Netherix Seed Atlas</title>
+  <meta name="description" content="Learn about Netherix Seed Atlas, how our Cubiomes WebAssembly Minecraft Java seed map viewer works, and our mission for players and builders.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://netherix-nxtgen.github.io/about.html">
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3400308940262006" crossorigin="anonymous"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Nunito:wght@400;600;700;800;900&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body data-biome="overworld" class="min-h-screen flex flex-col justify-between">
+  <header class="sticky top-0 z-50 border-b border-white/15 bg-slate-950/80 backdrop-blur-2xl">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <a href="index.html" class="flex items-center gap-3">
+        <span class="font-voxel text-base sm:text-lg font-bold text-white tracking-wider">NETHERIX</span>
+        <span class="text-[10px] font-extrabold text-emerald-300 uppercase tracking-widest hidden sm:inline">Seed Atlas</span>
+      </a>
+      <nav aria-label="Primary Navigation" class="flex items-center gap-4 text-xs font-bold text-slate-200">
+        <a href="index.html" class="hover:text-emerald-300 transition">Seed Map</a>
+        <a href="about.html" class="text-emerald-300">About</a>
+        <a href="privacy.html" class="hover:text-emerald-300 transition">Privacy</a>
+        <a href="terms.html" class="hover:text-emerald-300 transition">Terms</a>
+        <a href="contact.html" class="hover:text-emerald-300 transition">Contact</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full flex-1 space-y-6">
+    <article class="glass-card rounded-3xl p-6 sm:p-8 space-y-5">
+      <h1 class="font-voxel text-2xl text-white">About Netherix Seed Atlas</h1>
+      <p class="text-sm text-slate-200/90 leading-relaxed">
+        <strong>Netherix Seed Atlas</strong> is a free, browser-based Minecraft Java Edition seed explorer built for survival players, speedrunners, technical builders, and server admins. Instead of guessing where biomes or rare structures might generate, you can inspect any numeric or word seed instantly before creating a world.
+      </p>
+
+      <h2 class="font-voxel text-base text-emerald-300 pt-2">How the Seed Engine Works</h2>
+      <p class="text-sm text-slate-200/90 leading-relaxed">
+        Netherix runs the open-source <strong>Cubiomes</strong> C library compiled to WebAssembly directly inside your web browser. That means biome lookups, spawn estimation, slime chunk calculations, and structure placement checks happen locally on your device with no server lag and full privacy.
+      </p>
+
+      <h2 class="font-voxel text-base text-cyan-300 pt-2">Key Features We Provide</h2>
+      <ul class="text-sm text-slate-200/90 space-y-2 list-disc pl-5 leading-relaxed">
+        <li><strong>Multi-Version Java Support:</strong> Explore world generation rules from Minecraft Java 1.0 up through Java 1.21+.</li>
+        <li><strong>All Three Dimensions:</strong> Switch seamlessly between the Overworld, the Nether, and The End, with automatic 8:1 Nether portal coordinate conversion.</li>
+        <li><strong>Structure Finder &amp; Teleport Commands:</strong> Locate Villages, Trial Chambers, Ancient Cities, Desert &amp; Jungle Temples, Ocean Monuments, Ocean Ruins, Trail Ruins, Woodland Mansions, Nether Fortresses, Bastions, and End Cities with one-click <code>/tp</code> copy.</li>
+        <li><strong>World Quality Scoring:</strong> Instant 1–10 seed evaluation based on spawn safety, land-to-ocean balance, village proximity, nearby loot structures, and biome variety.</li>
+        <li><strong>Interactive 3D Voxel Preview:</strong> Preview a deterministic 3D voxel island terrain representation for any seed and dimension.</li>
+      </ul>
+
+      <div class="pt-4 border-t border-white/15">
+        <a href="index.html" class="btn-glow inline-flex items-center gap-2 px-5 py-2.5 rounded-2xl font-voxel text-xs text-slate-950 font-bold">
+          <i class="fa-solid fa-compass"></i> Back to Seed Atlas
+        </a>
+      </div>
+    </article>
+  </main>
+
+  <footer class="border-t border-white/15 bg-slate-950/65 backdrop-blur-xl py-5">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-300">
+      <span>&copy; 2026 Netherix Seed Atlas &bull; Not an official Minecraft product.</span>
+      <div class="flex items-center gap-4">
+        <a href="about.html" class="hover:text-white">About</a>
+        <a href="privacy.html" class="hover:text-white">Privacy Policy</a>
+        <a href="terms.html" class="hover:text-white">Terms</a>
+        <a href="contact.html" class="hover:text-white">Contact</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
