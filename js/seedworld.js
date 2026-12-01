@@ -1,4 +1,4 @@
-// Netherix — Reel-Style Seamless 3D Minecraft Terrain, Soft Shadows & Built Structures (Three.js)
+// Netherix — Photon / Complementary Shader-Style 3D Minecraft World (Three.js + GLSL Sky & Water + Colored Blocklights)
 (function () {
   const container = document.getElementById('seedWorldCanvas');
   if (!container || typeof THREE === 'undefined') return;
@@ -67,7 +67,7 @@
     };
   }
 
-  // --- 2. Crisp 16x16 Pixel-Art Minecraft Textures ---
+  // --- 2. Crisp 16x16 Pixel-Art Textures with Micro-AO Bevels ---
   function makePixelTexture(drawFn) {
     const c = document.createElement('canvas');
     c.width = 16;
@@ -78,10 +78,11 @@
     tex.magFilter = THREE.NearestFilter;
     tex.minFilter = THREE.NearestFilter;
     tex.generateMipmaps = false;
+    tex.encoding = THREE.sRGBEncoding;
     return tex;
   }
 
-  function fillNoisePixels(g, palette, seed = 1) {
+  function fillNoisePixels(g, palette, seed = 1, bevel = false) {
     for (let y = 0; y < 16; y++) {
       for (let x = 0; x < 16; x++) {
         const idx = Math.floor(hash3(x, seed, y, 777) * palette.length);
@@ -89,25 +90,33 @@
         g.fillRect(x, y, 1, 1);
       }
     }
+    if (bevel) {
+      g.fillStyle = 'rgba(255,255,255,0.09)';
+      g.fillRect(0, 0, 16, 1);
+      g.fillRect(0, 0, 1, 16);
+      g.fillStyle = 'rgba(0,0,0,0.14)';
+      g.fillRect(0, 15, 16, 1);
+      g.fillRect(15, 0, 1, 16);
+    }
   }
 
   const tex = {
-    grassTop: makePixelTexture((g) => fillNoisePixels(g, ['#59b53b', '#4fa633', '#65c446', '#46972c'], 1)),
+    grassTop: makePixelTexture((g) => fillNoisePixels(g, ['#5dc23e', '#52b035', '#68cf48', '#489f2e'], 1, true)),
     grassSide: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#7b5637', '#6a472b', '#88603f', '#5c3c24'], 2);
+      fillNoisePixels(g, ['#7b5637', '#6a472b', '#88603f', '#5c3c24'], 2, true);
       for (let x = 0; x < 16; x++) {
         const depth = 3 + Math.floor(hash3(x, 1, 9, 99) * 3);
         for (let y = 0; y < depth; y++) {
-          g.fillStyle = y === 0 ? '#5bc13d' : '#4ba032';
+          g.fillStyle = y === 0 ? '#62ca42' : '#4fa633';
           g.fillRect(x, y, 1, 1);
         }
       }
     }),
-    dirt: makePixelTexture((g) => fillNoisePixels(g, ['#7b5637', '#6a472b', '#88603f', '#5c3c24'], 3)),
-    path: makePixelTexture((g) => fillNoisePixels(g, ['#9e814f', '#8d7243', '#ab8d58', '#7d6338'], 4)),
-    stone: makePixelTexture((g) => fillNoisePixels(g, ['#7d8287', '#6e7378', '#8a9096', '#61666b'], 5)),
+    dirt: makePixelTexture((g) => fillNoisePixels(g, ['#7b5637', '#6a472b', '#88603f', '#5c3c24'], 3, true)),
+    path: makePixelTexture((g) => fillNoisePixels(g, ['#a68854', '#947847', '#b39560', '#84693c'], 4, true)),
+    stone: makePixelTexture((g) => fillNoisePixels(g, ['#7d8287', '#6e7378', '#8a9096', '#61666b'], 5, true)),
     cobble: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#787c80', '#63676b', '#8b9094', '#525659'], 6);
+      fillNoisePixels(g, ['#787c80', '#63676b', '#8b9094', '#525659'], 6, true);
       g.fillStyle = '#474a4d';
       g.fillRect(0, 5, 16, 1);
       g.fillRect(0, 12, 16, 1);
@@ -115,19 +124,19 @@
       g.fillRect(11, 6, 1, 6);
     }),
     deepslate: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#3d4147', '#33363c', '#484d54', '#2b2e33'], 7);
+      fillNoisePixels(g, ['#3d4147', '#33363c', '#484d54', '#2b2e33'], 7, true);
       g.fillStyle = '#25282c';
       g.fillRect(0, 4, 16, 1);
       g.fillRect(0, 11, 16, 1);
     }),
-    sand: makePixelTexture((g) => fillNoisePixels(g, ['#e7daa2', '#dcd095', '#f0e5b4', '#d2c487'], 8)),
+    sand: makePixelTexture((g) => fillNoisePixels(g, ['#eadca6', '#dfd298', '#f2e8ba', '#d5c78b'], 8, true)),
     sandstone: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#dfd098', '#d5c589', '#e8daaa', '#c9b77a'], 9);
+      fillNoisePixels(g, ['#e2d49c', '#d8c88d', '#ebddb0', '#ccb97e'], 9, true);
       g.fillStyle = '#c2b071';
       g.fillRect(0, 3, 16, 1);
       g.fillRect(0, 10, 16, 1);
     }),
-    snow: makePixelTexture((g) => fillNoisePixels(g, ['#f8fafc', '#eef6ff', '#e4effc', '#ffffff'], 10)),
+    snow: makePixelTexture((g) => fillNoisePixels(g, ['#f8fafc', '#eef6ff', '#e6f2fe', '#ffffff'], 10, true)),
     terracotta: makePixelTexture((g) => {
       for (let y = 0; y < 16; y++) {
         g.fillStyle = y % 4 === 0 ? '#b45309' : y % 4 === 1 ? '#d97706' : y % 4 === 2 ? '#9a3412' : '#c2410c';
@@ -135,88 +144,228 @@
       }
     }),
     oakLog: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#6b4c2f', '#5c4026', '#785636', '#4d351e'], 11);
+      fillNoisePixels(g, ['#6b4c2f', '#5c4026', '#785636', '#4d351e'], 11, true);
       g.fillStyle = '#47301b';
       for (let x = 2; x < 16; x += 4) g.fillRect(x, 0, 1, 16);
     }),
     planks: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#b68d53', '#a57d46', '#c2995f', '#966f3b'], 12);
+      fillNoisePixels(g, ['#bc9358', '#aa824a', '#c89f64', '#9b733e'], 12, true);
       g.fillStyle = '#735329';
       g.fillRect(0, 4, 16, 1);
       g.fillRect(0, 9, 16, 1);
       g.fillRect(0, 14, 16, 1);
     }),
     darkPlanks: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#462d1b', '#3a2415', '#523622', '#2f1c0f'], 13);
+      fillNoisePixels(g, ['#462d1b', '#3a2415', '#523622', '#2f1c0f'], 13, true);
       g.fillStyle = '#24140a';
       g.fillRect(0, 4, 16, 1);
       g.fillRect(0, 10, 16, 1);
     }),
-    oakLeaves: makePixelTexture((g) => fillNoisePixels(g, ['#358f31', '#287325', '#44a340', '#21611e'], 14)),
-    cherryLeaves: makePixelTexture((g) => fillNoisePixels(g, ['#f48fb1', '#f8bbd0', '#ec6a9a', '#fce4ec'], 15)),
-    spruceLeaves: makePixelTexture((g) => fillNoisePixels(g, ['#245743', '#1c4736', '#2e6b53', '#173b2d'], 16)),
-    mycelium: makePixelTexture((g) => fillNoisePixels(g, ['#7e697a', '#6d5869', '#8c7788', '#5e4c5a'], 17)),
+    oakLeaves: makePixelTexture((g) => fillNoisePixels(g, ['#389634', '#2a7927', '#48ab44', '#236620'], 14, true)),
+    cherryLeaves: makePixelTexture((g) => fillNoisePixels(g, ['#f696b7', '#f9c1d4', '#ee72a1', '#fce7ee'], 15, true)),
+    spruceLeaves: makePixelTexture((g) => fillNoisePixels(g, ['#245743', '#1c4736', '#2e6b53', '#173b2d'], 16, true)),
+    paleGrass: makePixelTexture((g) => fillNoisePixels(g, ['#6e7868', '#626b5c', '#7a8573', '#565e50'], 29, true)),
+    paleLeaves: makePixelTexture((g) => fillNoisePixels(g, ['#8b9485', '#7b8476', '#9aa394', '#6d7568'], 30, true)),
+    paleLog: makePixelTexture((g) => {
+      fillNoisePixels(g, ['#59565a', '#4b484c', '#686469', '#3f3c40'], 31, true);
+      g.fillStyle = '#2d2b2e';
+      for (let x = 2; x < 16; x += 4) g.fillRect(x, 0, 1, 16);
+    }),
+    copper: makePixelTexture((g) => fillNoisePixels(g, ['#34a68b', '#c26b48', '#42b89b', '#a85a3b'], 32, true)),
+    mycelium: makePixelTexture((g) => fillNoisePixels(g, ['#7e697a', '#6d5869', '#8c7788', '#5e4c5a'], 17, true)),
     diamondOre: makePixelTexture((g) => {
-      fillNoisePixels(g, ['#3d4147', '#33363c', '#484d54'], 18);
+      fillNoisePixels(g, ['#3d4147', '#33363c', '#484d54'], 18, true);
       g.fillStyle = '#22d3ee';
       g.fillRect(3, 3, 3, 2);
       g.fillRect(10, 5, 3, 3);
       g.fillRect(5, 10, 3, 3);
     }),
-    netherrack: makePixelTexture((g) => fillNoisePixels(g, ['#6e2222', '#5c1a1a', '#7f2a2a', '#4d1414'], 19)),
-    crimsonNylium: makePixelTexture((g) => fillNoisePixels(g, ['#991b1b', '#b91c1c', '#7f1d1d', '#dc2626'], 20)),
-    warpedNylium: makePixelTexture((g) => fillNoisePixels(g, ['#0f766e', '#14b8a6', '#115e59', '#2dd4bf'], 21)),
-    soulSand: makePixelTexture((g) => fillNoisePixels(g, ['#4b392c', '#3d2e23', '#5a4536', '#33251c'], 22)),
-    lava: makePixelTexture((g) => fillNoisePixels(g, ['#f97316', '#fb923c', '#facc15', '#ea580c'], 23)),
-    glowstone: makePixelTexture((g) => fillNoisePixels(g, ['#fef08a', '#facc15', '#fde047', '#eab308'], 24)),
-    endStone: makePixelTexture((g) => fillNoisePixels(g, ['#e5e2a8', '#d9d594', '#efecba', '#cbc784'], 25)),
-    obsidian: makePixelTexture((g) => fillNoisePixels(g, ['#1b122e', '#130c21', '#2c1d4a', '#0e081a'], 26)),
-    purpur: makePixelTexture((g) => fillNoisePixels(g, ['#a855f7', '#9333ea', '#c084fc', '#7e22ce'], 27)),
-    prismarine: makePixelTexture((g) => fillNoisePixels(g, ['#2dd4bf', '#14b8a6', '#0d9488', '#5eead4'], 28))
+    netherrack: makePixelTexture((g) => fillNoisePixels(g, ['#6e2222', '#5c1a1a', '#7f2a2a', '#4d1414'], 19, true)),
+    crimsonNylium: makePixelTexture((g) => fillNoisePixels(g, ['#991b1b', '#b91c1c', '#7f1d1d', '#dc2626'], 20, true)),
+    warpedNylium: makePixelTexture((g) => fillNoisePixels(g, ['#0f766e', '#14b8a6', '#115e59', '#2dd4bf'], 21, true)),
+    soulSand: makePixelTexture((g) => fillNoisePixels(g, ['#4b392c', '#3d2e23', '#5a4536', '#33251c'], 22, true)),
+    lava: makePixelTexture((g) => fillNoisePixels(g, ['#ff6b1a', '#ff9436', '#ffd23f', '#ea4c0c'], 23)),
+    glowstone: makePixelTexture((g) => fillNoisePixels(g, ['#fef08a', '#facc15', '#fde047', '#eab308'], 24, true)),
+    endStone: makePixelTexture((g) => fillNoisePixels(g, ['#e5e2a8', '#d9d594', '#efecba', '#cbc784'], 25, true)),
+    obsidian: makePixelTexture((g) => fillNoisePixels(g, ['#1b122e', '#130c21', '#2c1d4a', '#0e081a'], 26, true)),
+    purpur: makePixelTexture((g) => fillNoisePixels(g, ['#a855f7', '#9333ea', '#c084fc', '#7e22ce'], 27, true)),
+    prismarine: makePixelTexture((g) => fillNoisePixels(g, ['#2dd4bf', '#14b8a6', '#0d9488', '#5eead4'], 28, true))
   };
 
-  // --- 3. Scene, Renderer & Soft Shadows ---
+  // --- 3. Photon / Complementary Renderer & Atmospheric Sky Dome ---
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x78a7ff);
-  scene.fog = new THREE.FogExp2(0x78a7ff, 0.0045);
+  scene.background = new THREE.Color(0x8bc6ff);
+  scene.fog = new THREE.FogExp2(0xa6d8ff, 0.0052);
 
-  const camera = new THREE.PerspectiveCamera(46, (container.clientWidth || 860) / (container.clientHeight || 540), 0.2, 320);
+  const camera = new THREE.PerspectiveCamera(46, (container.clientWidth || 860) / (container.clientHeight || 540), 0.2, 380);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   renderer.setSize(container.clientWidth || 860, container.clientHeight || 540);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.12;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   container.appendChild(renderer.domElement);
 
-  const hemiLight = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 0.72);
+  const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x2a3446, 0.68);
   scene.add(hemiLight);
 
-  const sunLight = new THREE.DirectionalLight(0xfffbeb, 1.08);
-  sunLight.position.set(34, 58, 26);
+  const sunLight = new THREE.DirectionalLight(0xffe7c2, 1.48);
+  sunLight.position.set(36, 54, 24);
   sunLight.castShadow = true;
   sunLight.shadow.mapSize.set(2048, 2048);
   sunLight.shadow.camera.near = 5;
-  sunLight.shadow.camera.far = 160;
-  sunLight.shadow.camera.left = -48;
-  sunLight.shadow.camera.right = 48;
-  sunLight.shadow.camera.top = 48;
-  sunLight.shadow.camera.bottom = -48;
-  sunLight.shadow.bias = -0.0006;
+  sunLight.shadow.camera.far = 175;
+  sunLight.shadow.camera.left = -52;
+  sunLight.shadow.camera.right = 52;
+  sunLight.shadow.camera.top = 52;
+  sunLight.shadow.camera.bottom = -52;
+  sunLight.shadow.bias = -0.0005;
   sunLight.shadow.normalBias = 0.025;
   scene.add(sunLight);
   scene.add(sunLight.target);
 
-  // --- 4. Seamless Camera & Interaction State ---
+  // Atmospheric GLSL Sky Dome (Zenith -> Horizon -> Sun Glow Halo)
+  const skyUniforms = {
+    uTopColor: { value: new THREE.Color(0x1e60d5) },
+    uHorizonColor: { value: new THREE.Color(0xbce0ff) },
+    uSunColor: { value: new THREE.Color(0xfff1c9) },
+    uSunDir: { value: new THREE.Vector3(0.52, 0.72, 0.42).normalize() }
+  };
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(220, 24, 16),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      uniforms: skyUniforms,
+      vertexShader: `
+        varying vec3 vWorldDir;
+        void main() {
+          vec4 wp = modelMatrix * vec4(position, 1.0);
+          vWorldDir = normalize(position);
+          gl_Position = projectionMatrix * viewMatrix * wp;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 uTopColor;
+        uniform vec3 uHorizonColor;
+        uniform vec3 uSunColor;
+        uniform vec3 uSunDir;
+        varying vec3 vWorldDir;
+        void main() {
+          vec3 dir = normalize(vWorldDir);
+          float h = clamp(dir.y, 0.0, 1.0);
+          vec3 col = mix(uHorizonColor, uTopColor, pow(h, 0.58));
+          float sunDot = max(dot(dir, normalize(uSunDir)), 0.0);
+          col += uSunColor * pow(sunDot, 16.0) * 0.42;
+          col += uSunColor * smoothstep(0.996, 0.9992, sunDot) * 1.1;
+          gl_FragColor = vec4(col, 1.0);
+        }
+      `
+    })
+  );
+  scene.add(skyDome);
+
+  // Volumetric-Style Drifting Clouds & Golden Dust Motes
+  const cloudGroup = new THREE.Group();
+  scene.add(cloudGroup);
+  const cloudMat = new THREE.MeshLambertMaterial({ color: 0xffffff, transparent: true, opacity: 0.72 });
+  const cloudGeo = new THREE.BoxGeometry(1, 1, 1);
+  const clouds = [];
+  for (let i = 0; i < 10; i++) {
+    const c = new THREE.Mesh(cloudGeo, cloudMat);
+    c.scale.set(9 + (i % 3) * 5, 1.1, 6 + (i % 2) * 3);
+    c.position.set(-48 + i * 11, 32 + (i % 3) * 2.2, -38 + ((i * 19) % 72));
+    cloudGroup.add(c);
+    clouds.push({ mesh: c, speed: 0.012 + (i % 3) * 0.004 });
+  }
+
+  const moteCount = 140;
+  const moteGeo = new THREE.BufferGeometry();
+  const motePos = new Float32Array(moteCount * 3);
+  for (let i = 0; i < moteCount; i++) {
+    motePos[i * 3] = (Math.random() - 0.5) * 68;
+    motePos[i * 3 + 1] = 8 + Math.random() * 14;
+    motePos[i * 3 + 2] = (Math.random() - 0.5) * 68;
+  }
+  moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+  const moteMat = new THREE.PointsMaterial({
+    color: 0xfff3c4,
+    size: 0.22,
+    transparent: true,
+    opacity: 0.65,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const motes = new THREE.Points(moteGeo, moteMat);
+  scene.add(motes);
+
+  // --- 4. Animated Reflective GLSL Shader Water (Photon/Complementary Signature) ---
+  const waterUniforms = {
+    uTime: { value: 0 },
+    uSunDir: { value: new THREE.Vector3(0.52, 0.72, 0.42).normalize() },
+    uSkyColor: { value: new THREE.Color(0x9bd0ff) },
+    uDeepColor: { value: new THREE.Color(0x0b4f7a) },
+    uShallowColor: { value: new THREE.Color(0x189ab4) },
+    uSunColor: { value: new THREE.Color(0xfff1c9) }
+  };
+
+  const shaderWaterMat = new THREE.ShaderMaterial({
+    transparent: true,
+    uniforms: waterUniforms,
+    vertexShader: `
+      uniform float uTime;
+      varying vec3 vWorldPos;
+      varying vec3 vLocalPos;
+      void main() {
+        vec4 worldPos = vec4(position, 1.0);
+        #ifdef USE_INSTANCING
+          worldPos = instanceMatrix * worldPos;
+        #endif
+        float wave = sin(worldPos.x * 1.35 + uTime * 2.1) * 0.045 + cos(worldPos.z * 1.55 - uTime * 1.7) * 0.045;
+        worldPos.y += wave;
+        vWorldPos = (modelMatrix * worldPos).xyz;
+        vLocalPos = worldPos.xyz;
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * worldPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform vec3 uSunDir;
+      uniform vec3 uSkyColor;
+      uniform vec3 uDeepColor;
+      uniform vec3 uShallowColor;
+      uniform vec3 uSunColor;
+      varying vec3 vWorldPos;
+      varying vec3 vLocalPos;
+      void main() {
+        float rx = sin(vWorldPos.x * 3.1 + uTime * 2.4) * 0.14 + cos(vWorldPos.z * 2.7 - uTime * 1.9) * 0.12;
+        float rz = cos(vWorldPos.z * 3.4 + uTime * 2.0) * 0.14 - sin(vWorldPos.x * 2.3 + uTime * 1.6) * 0.12;
+        vec3 N = normalize(vec3(rx, 1.0, rz));
+        vec3 V = normalize(cameraPosition - vWorldPos);
+        float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+        vec3 baseWater = mix(uDeepColor, uShallowColor, 0.45 + 0.25 * sin(vWorldPos.x * 0.4 + vWorldPos.z * 0.4));
+        vec3 col = mix(baseWater, uSkyColor, clamp(fresnel * 0.78 + 0.12, 0.0, 0.88));
+        vec3 H = normalize(normalize(uSunDir) + V);
+        float spec = pow(max(dot(N, H), 0.0), 72.0);
+        col += uSunColor * spec * 1.35;
+        gl_FragColor = vec4(col, 0.84);
+      }
+    `
+  });
+
+  // --- 5. Seamless Camera & Interaction State ---
   let camTarget = new THREE.Vector3(0, 10, 0);
-  let camYaw = 0.0;       // 0 = North-up aligned with 2D map!
-  let camPitch = 1.24;    // Start steep top-down (~71 deg) aligned with 2D map!
+  let camYaw = 0.0;
+  let camPitch = 1.24;
   let camDist = 52;
-  let isPanMode = true;   // Left-drag pans 2D+3D seamlessly; Right-drag or Orbit toggle tilts/orbits!
-  let dragKind = null;    // 'pan' | 'orbit'
+  let isPanMode = true;
+  let dragKind = null;
   let prevX = 0;
   let prevY = 0;
   let isXrayMode = false;
-  let isNightMode = false;
+  let shaderMood = 'photon'; // 'photon' | 'sunset' | 'night'
   let activeDimension = 'overworld';
   let builtOrigin = { x: 999999, z: 999999 };
   let activeSeedStr = '123456';
@@ -230,21 +379,21 @@
     const z = camTarget.z + camDist * Math.cos(camPitch) * Math.cos(camYaw);
     camera.position.set(x, y, z);
     camera.lookAt(camTarget);
-    sunLight.position.set(camTarget.x + 34, camTarget.y + 52, camTarget.z + 24);
+    skyDome.position.copy(camTarget);
+
+    const sunOffset = shaderMood === 'sunset' ? new THREE.Vector3(48, 22, 28) : new THREE.Vector3(36, 54, 24);
+    sunLight.position.copy(camTarget).add(sunOffset);
     sunLight.target.position.copy(camTarget);
+    skyUniforms.uSunDir.value.copy(sunOffset).normalize();
+    waterUniforms.uSunDir.value.copy(sunOffset).normalize();
   }
   updateCamera();
 
   container.addEventListener('contextmenu', (e) => e.preventDefault());
-
   container.addEventListener('pointerdown', (e) => {
     prevX = e.clientX;
     prevY = e.clientY;
-    if (e.button === 2 || e.shiftKey || !isPanMode) {
-      dragKind = 'orbit';
-    } else {
-      dragKind = 'pan';
-    }
+    dragKind = (e.button === 2 || e.shiftKey || !isPanMode) ? 'orbit' : 'pan';
   });
 
   window.addEventListener('pointermove', (e) => {
@@ -256,73 +405,75 @@
 
     if (dragKind === 'orbit') {
       camYaw -= dx * 0.008;
-      camPitch = Math.max(0.28, Math.min(1.48, camPitch + dy * 0.007));
+      camPitch = Math.max(0.24, Math.min(1.48, camPitch + dy * 0.007));
     } else {
-      // Pan in world space aligned with camera yaw
       const scale = Math.max(0.08, activeBpp);
       const cos = Math.cos(camYaw);
       const sin = Math.sin(camYaw);
-      const wxDelta = (-dx * cos - dy * sin) * scale;
-      const wzDelta = (dx * sin - dy * cos) * scale;
-      window.panMapByDeltaBlocks?.(wxDelta, wzDelta);
+      window.panMapByDeltaBlocks?.((-dx * cos - dy * sin) * scale, (dx * sin - dy * cos) * scale);
     }
   });
 
   window.addEventListener('pointerup', () => { dragKind = null; });
   window.addEventListener('pointercancel', () => { dragKind = null; });
-
   container.addEventListener('wheel', (e) => {
     e.preventDefault();
-    const factor = e.deltaY > 0 ? 1.15 : 0.86;
-    window.zoomSeedMap?.(factor);
+    window.zoomSeedMap?.(e.deltaY > 0 ? 1.15 : 0.86);
   }, { passive: false });
 
-  // --- 5. Materials ---
+  // --- 6. PBR-Style Standard Materials ---
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   const flowerGeo = new THREE.BoxGeometry(0.28, 0.24, 0.28);
+  const makeStd = (map, rough = 0.82, metal = 0.04, extra = {}) =>
+    new THREE.MeshStandardMaterial({ map, roughness: rough, metalness: metal, ...extra });
+
   const grassMatList = [
-    new THREE.MeshLambertMaterial({ map: tex.grassSide }),
-    new THREE.MeshLambertMaterial({ map: tex.grassSide }),
-    new THREE.MeshLambertMaterial({ map: tex.grassTop }),
-    new THREE.MeshLambertMaterial({ map: tex.dirt }),
-    new THREE.MeshLambertMaterial({ map: tex.grassSide }),
-    new THREE.MeshLambertMaterial({ map: tex.grassSide })
+    makeStd(tex.grassSide, 0.86),
+    makeStd(tex.grassSide, 0.86),
+    makeStd(tex.grassTop, 0.82),
+    makeStd(tex.dirt, 0.92),
+    makeStd(tex.grassSide, 0.86),
+    makeStd(tex.grassSide, 0.86)
   ];
 
   const materials = {
     grass: grassMatList,
-    dirt: new THREE.MeshLambertMaterial({ map: tex.dirt }),
-    path: new THREE.MeshLambertMaterial({ map: tex.path }),
-    stone: new THREE.MeshLambertMaterial({ map: tex.stone }),
-    cobble: new THREE.MeshLambertMaterial({ map: tex.cobble }),
-    deepslate: new THREE.MeshLambertMaterial({ map: tex.deepslate }),
-    sand: new THREE.MeshLambertMaterial({ map: tex.sand }),
-    sandstone: new THREE.MeshLambertMaterial({ map: tex.sandstone }),
-    snow: new THREE.MeshLambertMaterial({ map: tex.snow }),
-    terracotta: new THREE.MeshLambertMaterial({ map: tex.terracotta }),
-    mycelium: new THREE.MeshLambertMaterial({ map: tex.mycelium }),
-    water: new THREE.MeshLambertMaterial({ color: 0x2563eb, transparent: true, opacity: 0.78 }),
-    wood: new THREE.MeshLambertMaterial({ map: tex.oakLog }),
-    planks: new THREE.MeshLambertMaterial({ map: tex.planks }),
-    darkPlanks: new THREE.MeshLambertMaterial({ map: tex.darkPlanks }),
-    leaves: new THREE.MeshLambertMaterial({ map: tex.oakLeaves }),
-    cherry: new THREE.MeshLambertMaterial({ map: tex.cherryLeaves }),
-    spruce: new THREE.MeshLambertMaterial({ map: tex.spruceLeaves }),
-    diamond: new THREE.MeshLambertMaterial({ map: tex.diamondOre, emissive: 0x06b6d4, emissiveIntensity: 0.4 }),
-    netherrack: new THREE.MeshLambertMaterial({ map: tex.netherrack }),
-    crimson: new THREE.MeshLambertMaterial({ map: tex.crimsonNylium }),
-    warped: new THREE.MeshLambertMaterial({ map: tex.warpedNylium }),
-    soulsand: new THREE.MeshLambertMaterial({ map: tex.soulSand }),
+    dirt: makeStd(tex.dirt, 0.92),
+    path: makeStd(tex.path, 0.85),
+    stone: makeStd(tex.stone, 0.78),
+    cobble: makeStd(tex.cobble, 0.82),
+    deepslate: makeStd(tex.deepslate, 0.72, 0.08),
+    sand: makeStd(tex.sand, 0.88),
+    sandstone: makeStd(tex.sandstone, 0.82),
+    snow: makeStd(tex.snow, 0.58, 0.05),
+    terracotta: makeStd(tex.terracotta, 0.76),
+    mycelium: makeStd(tex.mycelium, 0.86),
+    water: shaderWaterMat,
+    wood: makeStd(tex.oakLog, 0.86),
+    planks: makeStd(tex.planks, 0.78),
+    darkPlanks: makeStd(tex.darkPlanks, 0.78),
+    leaves: makeStd(tex.oakLeaves, 0.82),
+    cherry: makeStd(tex.cherryLeaves, 0.76),
+    spruce: makeStd(tex.spruceLeaves, 0.84),
+    paleGrass: makeStd(tex.paleGrass, 0.86),
+    paleLeaves: makeStd(tex.paleLeaves, 0.82),
+    paleLog: makeStd(tex.paleLog, 0.86),
+    copper: makeStd(tex.copper, 0.42, 0.45),
+    diamond: makeStd(tex.diamondOre, 0.38, 0.25, { emissive: 0x06b6d4, emissiveIntensity: 0.55 }),
+    netherrack: makeStd(tex.netherrack, 0.86),
+    crimson: makeStd(tex.crimsonNylium, 0.78),
+    warped: makeStd(tex.warpedNylium, 0.76),
+    soulsand: makeStd(tex.soulSand, 0.92),
     lava: new THREE.MeshBasicMaterial({ map: tex.lava }),
     glowstone: new THREE.MeshBasicMaterial({ map: tex.glowstone }),
-    endstone: new THREE.MeshLambertMaterial({ map: tex.endStone }),
-    obsidian: new THREE.MeshLambertMaterial({ map: tex.obsidian }),
-    purpur: new THREE.MeshLambertMaterial({ map: tex.purpur }),
-    portal: new THREE.MeshBasicMaterial({ color: 0xa855f7, transparent: true, opacity: 0.84 }),
-    prismarine: new THREE.MeshLambertMaterial({ map: tex.prismarine }),
-    flowerYellow: new THREE.MeshLambertMaterial({ color: 0xfde047 }),
-    flowerWhite: new THREE.MeshLambertMaterial({ color: 0xffffff }),
-    flowerPink: new THREE.MeshLambertMaterial({ color: 0xf9a8d4 })
+    endstone: makeStd(tex.endStone, 0.84),
+    obsidian: makeStd(tex.obsidian, 0.35, 0.22),
+    purpur: makeStd(tex.purpur, 0.65, 0.12),
+    portal: new THREE.MeshBasicMaterial({ color: 0xc084fc, transparent: true, opacity: 0.86 }),
+    prismarine: makeStd(tex.prismarine, 0.45, 0.25),
+    flowerYellow: new THREE.MeshStandardMaterial({ color: 0xfde047, roughness: 0.7 }),
+    flowerWhite: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.7 }),
+    flowerPink: new THREE.MeshStandardMaterial({ color: 0xf9a8d4, roughness: 0.7 })
   };
 
   const worldGroup = new THREE.Group();
@@ -346,35 +497,92 @@
   function applyTheme() {
     if (activeDimension === 'nether') {
       scene.background.setHex(0x280808);
-      scene.fog.color.setHex(0x280808);
+      scene.fog.color.setHex(0x3a0c0a);
+      scene.fog.density = 0.0085;
       hemiLight.color.setHex(0xfecaca);
-      hemiLight.intensity = 0.8;
-      sunLight.color.setHex(0xf97316);
+      hemiLight.groundColor.setHex(0x450a0a);
+      hemiLight.intensity = 0.82;
+      sunLight.color.setHex(0xff8c42);
+      sunLight.intensity = 1.15;
+      skyDome.visible = false;
+      cloudGroup.visible = false;
+      moteMat.color.setHex(0xfb923c);
     } else if (activeDimension === 'end') {
       scene.background.setHex(0x110724);
-      scene.fog.color.setHex(0x110724);
+      scene.fog.color.setHex(0x190b33);
+      scene.fog.density = 0.007;
       hemiLight.color.setHex(0xe9d5ff);
-      hemiLight.intensity = 0.78;
+      hemiLight.groundColor.setHex(0x1e1b4b);
+      hemiLight.intensity = 0.8;
       sunLight.color.setHex(0xc084fc);
-    } else if (isNightMode || isXrayMode) {
+      sunLight.intensity = 1.1;
+      skyDome.visible = false;
+      cloudGroup.visible = false;
+      moteMat.color.setHex(0xe879f9);
+    } else if (shaderMood === 'night' || isXrayMode) {
       scene.background.setHex(0x060d1f);
-      scene.fog.color.setHex(0x060d1f);
+      scene.fog.color.setHex(0x09132b);
+      scene.fog.density = 0.0062;
+      hemiLight.color.setHex(0x60a5fa);
+      hemiLight.groundColor.setHex(0x0f172a);
+      hemiLight.intensity = isXrayMode ? 0.95 : 0.44;
+      sunLight.color.setHex(0xbae6fd);
+      sunLight.intensity = isXrayMode ? 0.65 : 0.58;
+      skyUniforms.uTopColor.value.setHex(0x040917);
+      skyUniforms.uHorizonColor.value.setHex(0x132245);
+      skyUniforms.uSunColor.value.setHex(0xdbeafe);
+      waterUniforms.uSkyColor.value.setHex(0x1e3a8a);
+      waterUniforms.uSunColor.value.setHex(0xbae6fd);
+      skyDome.visible = !isXrayMode;
+      cloudGroup.visible = false;
+      moteMat.color.setHex(0x7dd3fc);
+      renderer.toneMappingExposure = 1.08;
+    } else if (shaderMood === 'sunset') {
+      scene.background.setHex(0xf59e6c);
+      scene.fog.color.setHex(0xf7b281);
+      scene.fog.density = 0.0058;
       hemiLight.color.setHex(0x93c5fd);
-      hemiLight.intensity = isXrayMode ? 0.92 : 0.45;
-      sunLight.intensity = isXrayMode ? 0.65 : 0.48;
+      hemiLight.groundColor.setHex(0x451a03);
+      hemiLight.intensity = 0.58;
+      sunLight.color.setHex(0xffb36b);
+      sunLight.intensity = 1.65;
+      skyUniforms.uTopColor.value.setHex(0x284b8c);
+      skyUniforms.uHorizonColor.value.setHex(0xfca572);
+      skyUniforms.uSunColor.value.setHex(0xffd27d);
+      waterUniforms.uSkyColor.value.setHex(0xfca572);
+      waterUniforms.uSunColor.value.setHex(0xffd27d);
+      skyDome.visible = true;
+      cloudGroup.visible = true;
+      cloudMat.color.setHex(0xffdfc4);
+      moteMat.color.setHex(0xfde68a);
+      renderer.toneMappingExposure = 1.18;
     } else {
-      scene.background.setHex(0x78a7ff);
-      scene.fog.color.setHex(0x78a7ff);
-      hemiLight.color.setHex(0xe0f2fe);
-      hemiLight.intensity = 0.75;
-      sunLight.color.setHex(0xfffbeb);
-      sunLight.intensity = 1.08;
+      // Photon / Complementary Crisp Daylight
+      scene.background.setHex(0x8bc6ff);
+      scene.fog.color.setHex(0xa8daff);
+      scene.fog.density = 0.0046;
+      hemiLight.color.setHex(0x93c5fd);
+      hemiLight.groundColor.setHex(0x263142);
+      hemiLight.intensity = 0.68;
+      sunLight.color.setHex(0xffe7c2);
+      sunLight.intensity = 1.5;
+      skyUniforms.uTopColor.value.setHex(0x1e60d5);
+      skyUniforms.uHorizonColor.value.setHex(0xbbe0ff);
+      skyUniforms.uSunColor.value.setHex(0xfff1c9);
+      waterUniforms.uSkyColor.value.setHex(0x9fd4ff);
+      waterUniforms.uSunColor.value.setHex(0xfff1c9);
+      skyDome.visible = true;
+      cloudGroup.visible = true;
+      cloudMat.color.setHex(0xffffff);
+      moteMat.color.setHex(0xfff3c4);
+      renderer.toneMappingExposure = 1.14;
     }
   }
 
   function classifyBiome(name) {
     const b = (name || 'plains').toLowerCase();
     if (b.includes('ocean') || b.includes('river')) return 'water';
+    if (b.includes('pale')) return 'pale';
     if (b.includes('desert') || b.includes('beach')) return 'desert';
     if (b.includes('badlands') || b.includes('mesa')) return 'badlands';
     if (b.includes('cherry')) return 'cherry';
@@ -388,10 +596,15 @@
     return 'lush';
   }
 
-  // --- 6. Build Full-Viewport Terrain + 3D Structures ---
   function stampBlock(grid, size, maxY, ix, y, iz, type) {
     if (ix < 0 || ix >= size || iz < 0 || iz >= size || y < 0 || y > maxY) return;
     grid[ix][iz][y] = type;
+  }
+
+  function addColoredBlockLight(x, y, z, colorHex, intensity = 1.8, dist = 16) {
+    const pl = new THREE.PointLight(colorHex, intensity, dist);
+    pl.position.set(x, y, z);
+    worldGroup.add(pl);
   }
 
   function placeStructureIn3D(grid, surfHeights, size, maxY, R, st, originX, originZ) {
@@ -404,23 +617,19 @@
     const baseY = Math.max(8, surfHeights[safeCx]?.[safeCz] ?? 10);
 
     if (st.key === 'village') {
-      // Dirt crossroad paths + 3 Village Cottages
       for (let d = -10; d <= 10; d++) {
         for (let w = -1; w <= 1; w++) {
           const px1 = cx + d, pz1 = cz + w;
-          if (px1 >= 0 && px1 < size && pz1 >= 0 && pz1 < size) {
-            const hy = surfHeights[px1][pz1];
-            if (hy >= 8) stampBlock(grid, size, maxY, px1, hy, pz1, 'path');
+          if (px1 >= 0 && px1 < size && pz1 >= 0 && pz1 < size && surfHeights[px1][pz1] >= 8) {
+            stampBlock(grid, size, maxY, px1, surfHeights[px1][pz1], pz1, 'path');
           }
           const px2 = cx + w, pz2 = cz + d;
-          if (px2 >= 0 && px2 < size && pz2 >= 0 && pz2 < size) {
-            const hy = surfHeights[px2][pz2];
-            if (hy >= 8) stampBlock(grid, size, maxY, px2, hy, pz2, 'path');
+          if (px2 >= 0 && px2 < size && pz2 >= 0 && pz2 < size && surfHeights[px2][pz2] >= 8) {
+            stampBlock(grid, size, maxY, px2, surfHeights[px2][pz2], pz2, 'path');
           }
         }
       }
-      const houseOffsets = [[-6, -6], [5, -5], [-6, 5]];
-      for (const [ox, oz] of houseOffsets) {
+      for (const [ox, oz] of [[-6, -6], [5, -5], [-6, 5]]) {
         const hx = cx + ox, hz = cz + oz;
         if (hx < 2 || hx >= size - 6 || hz < 2 || hz >= size - 6) continue;
         const hy = Math.max(8, surfHeights[hx + 2]?.[hz + 2] ?? baseY);
@@ -439,69 +648,43 @@
             }
           }
         }
-        // Pitched Roof
-        for (let x = -1; x <= 5; x++) {
-          for (let z = 0; z < 5; z++) {
-            stampBlock(grid, size, maxY, hx + x, hy + 4, hz + z, 'planks');
-          }
-        }
-        for (let x = 1; x <= 3; x++) {
-          for (let z = 0; z < 5; z++) {
-            stampBlock(grid, size, maxY, hx + x, hy + 5, hz + z, 'planks');
-          }
-        }
+        for (let x = -1; x <= 5; x++) for (let z = 0; z < 5; z++) stampBlock(grid, size, maxY, hx + x, hy + 4, hz + z, 'planks');
+        for (let x = 1; x <= 3; x++) for (let z = 0; z < 5; z++) stampBlock(grid, size, maxY, hx + x, hy + 5, hz + z, 'planks');
+        stampBlock(grid, size, maxY, hx + 2, hy + 3, hz + 5, 'glowstone');
+        addColoredBlockLight(hx + 2 - R, hy + 3, hz + 5 - R, 0xffb347, 1.4, 14);
       }
     } else if (st.key === 'desert_pyramid') {
-      // Sandstone Pyramid + Twin Front Towers
       for (let layer = 0; layer < 5; layer++) {
         const rad = 5 - layer;
-        for (let x = -rad; x <= rad; x++) {
-          for (let z = -rad; z <= rad; z++) {
-            stampBlock(grid, size, maxY, cx + x, baseY + layer, cz + z, 'sandstone');
-          }
-        }
+        for (let x = -rad; x <= rad; x++) for (let z = -rad; z <= rad; z++) stampBlock(grid, size, maxY, cx + x, baseY + layer, cz + z, 'sandstone');
       }
       for (const tx of [-5, 5]) {
         for (let x = -1; x <= 1; x++) {
           for (let z = -1; z <= 1; z++) {
             for (let y = 0; y <= 6; y++) {
-              const mat = y === 4 && x === 0 && z === 0 ? 'terracotta' : 'sandstone';
-              stampBlock(grid, size, maxY, cx + tx + x, baseY + y, cz + 5 + z, mat);
+              stampBlock(grid, size, maxY, cx + tx + x, baseY + y, cz + 5 + z, y === 4 && x === 0 && z === 0 ? 'terracotta' : 'sandstone');
             }
           }
         }
       }
     } else if (st.key === 'outpost') {
-      // Dark Oak & Cobble Watchtower
       for (let x = -2; x <= 2; x++) {
         for (let z = -2; z <= 2; z++) {
           for (let y = 0; y <= 7; y++) {
             const edge = Math.abs(x) === 2 || Math.abs(z) === 2;
-            if (y === 0 || y === 4 || y === 7 || edge) {
-              stampBlock(grid, size, maxY, cx + x, baseY + y, cz + z, y <= 2 ? 'cobble' : 'darkPlanks');
-            }
+            if (y === 0 || y === 4 || y === 7 || edge) stampBlock(grid, size, maxY, cx + x, baseY + y, cz + z, y <= 2 ? 'cobble' : 'darkPlanks');
           }
         }
       }
-      for (let x = -3; x <= 3; x++) {
-        for (let z = -3; z <= 3; z++) {
-          stampBlock(grid, size, maxY, cx + x, baseY + 8, cz + z, 'darkPlanks');
-        }
-      }
-      for (let x = -2; x <= 2; x++) {
-        for (let z = -2; z <= 2; z++) {
-          stampBlock(grid, size, maxY, cx + x, baseY + 9, cz + z, 'darkPlanks');
-        }
-      }
+      for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) stampBlock(grid, size, maxY, cx + x, baseY + 8, cz + z, 'darkPlanks');
+      for (let x = -2; x <= 2; x++) for (let z = -2; z <= 2; z++) stampBlock(grid, size, maxY, cx + x, baseY + 9, cz + z, 'darkPlanks');
     } else if (st.key === 'ruined_portal' || st.key === 'ruined_portal_nether') {
-      // Netherrack + Magma spread + Obsidian Portal Frame
       for (let x = -4; x <= 4; x++) {
         for (let z = -4; z <= 4; z++) {
           if (x * x + z * z <= 16) {
             const px = cx + x, pz = cz + z;
             if (px >= 0 && px < size && pz >= 0 && pz < size) {
-              const hy = surfHeights[px][pz];
-              stampBlock(grid, size, maxY, px, hy, pz, (x + z) % 5 === 0 ? 'lava' : 'netherrack');
+              stampBlock(grid, size, maxY, px, surfHeights[px][pz], pz, (x + z) % 5 === 0 ? 'lava' : 'netherrack');
             }
           }
         }
@@ -513,24 +696,55 @@
       for (let x = -1; x <= 1; x++) {
         stampBlock(grid, size, maxY, cx + x, baseY + 1, cz, 'obsidian');
         if (x <= 0) stampBlock(grid, size, maxY, cx + x, baseY + 5, cz, 'obsidian');
-        for (let y = 2; y <= 4; y++) {
-          stampBlock(grid, size, maxY, cx + x, baseY + y, cz, 'portal');
-        }
+        for (let y = 2; y <= 4; y++) stampBlock(grid, size, maxY, cx + x, baseY + y, cz, 'portal');
       }
+      addColoredBlockLight(cx - R, baseY + 3, cz - R, 0xc084fc, 2.2, 18);
     } else if (st.key === 'monument') {
       for (let layer = 0; layer < 4; layer++) {
         const rad = 5 - layer;
-        for (let x = -rad; x <= rad; x++) {
-          for (let z = -rad; z <= rad; z++) {
-            stampBlock(grid, size, maxY, cx + x, 6 + layer, cz + z, 'prismarine');
-          }
-        }
+        for (let x = -rad; x <= rad; x++) for (let z = -rad; z <= rad; z++) stampBlock(grid, size, maxY, cx + x, 6 + layer, cz + z, 'prismarine');
       }
     } else if (st.key === 'end_city') {
       for (let y = 0; y <= 10; y++) {
-        for (let x = -1; x <= 1; x++) {
-          for (let z = -1; z <= 1; z++) {
-            stampBlock(grid, size, maxY, cx + x, baseY + y, cz + z, y === 10 ? 'glowstone' : 'purpur');
+        for (let x = -1; x <= 1; x++) for (let z = -1; z <= 1; z++) stampBlock(grid, size, maxY, cx + x, baseY + y, cz + z, y === 10 ? 'glowstone' : 'purpur');
+      }
+    } else if (st.key === 'trial_chambers') {
+      for (let x = -3; x <= 3; x++) for (let z = -3; z <= 3; z++) stampBlock(grid, size, maxY, cx + x, baseY, cz + z, (x + z) % 2 === 0 ? 'copper' : 'deepslate');
+      for (let y = 1; y <= 4; y++) {
+        stampBlock(grid, size, maxY, cx - 2, baseY + y, cz - 2, 'copper');
+        stampBlock(grid, size, maxY, cx + 2, baseY + y, cz - 2, 'copper');
+        stampBlock(grid, size, maxY, cx - 2, baseY + y, cz + 2, 'copper');
+        stampBlock(grid, size, maxY, cx + 2, baseY + y, cz + 2, 'copper');
+      }
+      stampBlock(grid, size, maxY, cx, baseY + 1, cz, 'glowstone');
+      addColoredBlockLight(cx - R, baseY + 2, cz - R, 0xfb923c, 2.0, 16);
+    } else if (st.key === 'ancient_city') {
+      for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) stampBlock(grid, size, maxY, cx + x, baseY, cz + z, 'deepslate');
+      for (let y = 1; y <= 4; y++) {
+        stampBlock(grid, size, maxY, cx - 2, baseY + y, cz, 'deepslate');
+        stampBlock(grid, size, maxY, cx + 2, baseY + y, cz, 'deepslate');
+      }
+      for (let x = -2; x <= 2; x++) stampBlock(grid, size, maxY, cx + x, baseY + 5, cz, 'diamond');
+      addColoredBlockLight(cx - R, baseY + 3, cz - R, 0x22d3ee, 2.0, 16);
+    } else if (st.key === 'swamp_hut') {
+      for (const [sx, sz] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) {
+        for (let y = 0; y <= 2; y++) stampBlock(grid, size, maxY, cx + sx, baseY + y, cz + sz, 'wood');
+      }
+      for (let x = -2; x <= 2; x++) {
+        for (let z = -2; z <= 2; z++) {
+          stampBlock(grid, size, maxY, cx + x, baseY + 2, cz + z, 'darkPlanks');
+          if (Math.abs(x) === 2 || Math.abs(z) === 2) {
+            stampBlock(grid, size, maxY, cx + x, baseY + 3, cz + z, 'darkPlanks');
+            stampBlock(grid, size, maxY, cx + x, baseY + 4, cz + z, 'darkPlanks');
+          }
+          stampBlock(grid, size, maxY, cx + x, baseY + 5, cz + z, 'darkPlanks');
+        }
+      }
+    } else if (st.key === 'igloo') {
+      for (let x = -2; x <= 2; x++) {
+        for (let z = -2; z <= 2; z++) {
+          for (let y = 0; y <= 2; y++) {
+            if (Math.abs(x) === 2 || Math.abs(z) === 2 || y === 2) stampBlock(grid, size, maxY, cx + x, baseY + y, cz + z, 'snow');
           }
         }
       }
@@ -553,7 +767,7 @@
 
     const seedInt = hashSeed(activeSeedStr);
     const noise = createNoise(seedInt);
-    const R = 34; // 69x69 blocks filling viewport edge-to-edge!
+    const R = 34;
     const size = R * 2 + 1;
     const maxY = 26;
     const seaY = 8;
@@ -594,13 +808,12 @@
               if (y <= 2) col[y] = 'lava';
               continue;
             }
-            if (isXrayMode && y >= surfY - 1 && ((wx + wz) & 1) === 0 && bCat !== 'water') {
-              continue;
-            }
+            if (isXrayMode && y >= surfY - 1 && ((wx + wz) & 1) === 0 && bCat !== 'water') continue;
 
             if (y === surfY) {
               if (bCat === 'desert' || (surfY <= seaY && bCat !== 'badlands')) col[y] = 'sand';
               else if (bCat === 'badlands') col[y] = 'terracotta';
+              else if (bCat === 'pale') col[y] = 'paleGrass';
               else if (bCat === 'snow' && surfY >= 12) col[y] = 'snow';
               else if (bCat === 'mushroom') col[y] = 'mycelium';
               else col[y] = 'grass';
@@ -617,27 +830,22 @@
             for (let y = surfY + 1; y <= seaY; y++) col[y] = 'water';
           }
 
-          // Wildflowers & Cherry Petals
           if (!isXrayMode && surfY > seaY && (bCat === 'lush' || bCat === 'cherry')) {
             const fRoll = hash3(wx, 55, wz, seedInt);
-            if (bCat === 'cherry' && fRoll < 0.07) {
-              flowerPink.push([ix - R, surfY + 0.62, iz - R]);
-            } else if (fRoll < 0.032) {
-              flowerYellow.push([ix - R, surfY + 0.62, iz - R]);
-            } else if (fRoll < 0.052) {
-              flowerWhite.push([ix - R, surfY + 0.62, iz - R]);
-            }
+            if (bCat === 'cherry' && fRoll < 0.07) flowerPink.push([ix - R, surfY + 0.62, iz - R]);
+            else if (fRoll < 0.032) flowerYellow.push([ix - R, surfY + 0.62, iz - R]);
+            else if (fRoll < 0.052) flowerWhite.push([ix - R, surfY + 0.62, iz - R]);
           }
 
-          // Biome Trees
           if (!isXrayMode && surfY > seaY && bCat !== 'water' && bCat !== 'desert' && bCat !== 'badlands') {
             const tRoll = hash3(wx, 99, wz, seedInt);
-            const density = bCat === 'cherry' || bName.includes('forest') ? 0.026 : 0.009;
+            const density = bCat === 'cherry' || bCat === 'pale' || bName.includes('forest') ? 0.028 : 0.009;
             if (tRoll < density && ix > 2 && ix < size - 3 && iz > 2 && iz < size - 3) {
-              col[surfY + 1] = 'wood';
-              col[surfY + 2] = 'wood';
-              col[surfY + 3] = 'wood';
-              col._treeLeaf = bCat === 'cherry' ? 'cherry' : bCat === 'taiga' || bCat === 'snow' ? 'spruce' : 'leaves';
+              const logMat = bCat === 'pale' ? 'paleLog' : 'wood';
+              col[surfY + 1] = logMat;
+              col[surfY + 2] = logMat;
+              col[surfY + 3] = logMat;
+              col._treeLeaf = bCat === 'cherry' ? 'cherry' : bCat === 'pale' ? 'paleLeaves' : bCat === 'taiga' || bCat === 'snow' ? 'spruce' : 'leaves';
               col._treeTopY = surfY + 3;
             }
           }
@@ -652,9 +860,7 @@
               col[y] = hash3(wx, y, wz, seedInt) < 0.03 ? 'glowstone' : 'netherrack';
             }
           }
-          if (floorY < lavaY) {
-            for (let y = floorY + 1; y <= lavaY; y++) col[y] = 'lava';
-          }
+          if (floorY < lavaY) for (let y = floorY + 1; y <= lavaY; y++) col[y] = 'lava';
         } else {
           const h = n > 0.36 ? Math.floor(6 + n * 8) : 0;
           surfHeights[ix][iz] = h;
@@ -667,7 +873,6 @@
       }
     }
 
-    // Stamp Trees
     for (let ix = 2; ix < size - 2; ix++) {
       for (let iz = 2; iz < size - 2; iz++) {
         const col = grid[ix][iz];
@@ -687,13 +892,11 @@
       }
     }
 
-    // Stamp Built 3D Structures from Cubiomes!
     const structs = mapState?.structures || [];
     for (const st of structs) {
       placeStructureIn3D(grid, surfHeights, size, maxY, R, st, cx, cz);
     }
 
-    // Exposed-face culling
     const buckets = {};
     Object.keys(materials).forEach((k) => {
       if (!k.startsWith('flower')) buckets[k] = [];
@@ -721,9 +924,7 @@
             !isOpaqueAt(ix, y, iz + 1) ||
             !isOpaqueAt(ix, y + 1, iz) ||
             !isOpaqueAt(ix, y - 1, iz);
-          if (exposed && buckets[type]) {
-            buckets[type].push([ix - R, y, iz - R]);
-          }
+          if (exposed && buckets[type]) buckets[type].push([ix - R, y, iz - R]);
         }
       }
     }
@@ -750,7 +951,6 @@
     }
   };
 
-  // --- 7. Synced Overlay Hook Called by cubiomesmap.js ---
   window.syncSpectator3dOverlay = function (state) {
     const overlay = document.getElementById('spectator3dOverlay');
     if (!overlay) return;
@@ -764,17 +964,13 @@
 
     isOverlayActive = true;
     overlay.style.opacity = String(state.opacity);
-    if (state.opacity >= 0.45) {
-      overlay.classList.remove('pointer-events-none');
-    } else {
-      overlay.classList.add('pointer-events-none');
-    }
+    if (state.opacity >= 0.45) overlay.classList.remove('pointer-events-none');
+    else overlay.classList.add('pointer-events-none');
 
     activeBpp = state.bpp || 0.35;
     const dimName = state.dim === 0 ? 'overworld' : state.dim === -1 ? 'nether' : 'end';
     const structSig = (state.structures || []).map((s) => `${s.key}:${s.x},${s.z}`).join('|');
 
-    // Sync camera distance with 2D bpp so zoom transition matches block scale!
     camDist = Math.max(12, Math.min(72, activeBpp * 108));
 
     const movedFar = Math.hypot(state.centerX - builtOrigin.x, state.centerZ - builtOrigin.z) >= 12;
@@ -785,7 +981,6 @@
       window.generateSeedWorld(state.seedText, dimName, { x: state.centerX, z: state.centerZ });
     }
 
-    // Offset camera target smoothly inside the currently built chunk between rebuilds!
     camTarget.x = state.centerX - builtOrigin.x;
     camTarget.z = state.centerZ - builtOrigin.z;
     camTarget.y = isXrayMode ? 4 : 10;
@@ -799,10 +994,14 @@
     return isXrayMode;
   };
 
-  window.toggleSpectatorDayNight = function () {
-    isNightMode = !isNightMode;
+  window.cycleShaderMood = function () {
+    shaderMood = shaderMood === 'photon' ? 'sunset' : shaderMood === 'sunset' ? 'night' : 'photon';
     applyTheme();
-    return isNightMode;
+    return shaderMood;
+  };
+
+  window.toggleSpectatorDayNight = function () {
+    return window.cycleShaderMood();
   };
 
   window.toggleSpectatorDragMode = function () {
@@ -834,9 +1033,20 @@
 
   window.addEventListener('resize', () => window.resizeSeedWorld());
 
+  const clock = new THREE.Clock();
   function animate() {
     requestAnimationFrame(animate);
     if (document.hidden || !isOverlayActive) return;
+
+    const elapsed = clock.getElapsedTime();
+    waterUniforms.uTime.value = elapsed;
+
+    clouds.forEach((c) => {
+      c.mesh.position.x += c.speed;
+      if (c.mesh.position.x > 52) c.mesh.position.x = -52;
+    });
+    motes.rotation.y = elapsed * 0.025;
+
     updateCamera();
     renderer.render(scene, camera);
   }

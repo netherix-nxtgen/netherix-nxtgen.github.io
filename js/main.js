@@ -169,7 +169,7 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
 
   function runSeed() {
     const val = (seedInput && seedInput.value.trim()) || '123456';
-    const ver = versionSelect ? versionSelect.value : '1.21';
+    const ver = versionSelect ? versionSelect.value : '1.21 WD';
     const themeName = dimToTheme[String(activeDim)] || 'overworld';
     document.body.setAttribute('data-biome', themeName);
     saveRecentSeed(val, ver, activeDim);
@@ -347,10 +347,14 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
   }
   if (toggleDayNightBtn) {
     toggleDayNightBtn.addEventListener('click', () => {
-      const night = window.toggleSpectatorDayNight?.();
-      toggleDayNightBtn.innerHTML = night
-        ? '<i class="fa-solid fa-sun mr-1 text-amber-300"></i> Day'
-        : '<i class="fa-solid fa-moon mr-1 text-cyan-300"></i> Night';
+      const mood = window.cycleShaderMood?.() || 'photon';
+      if (mood === 'sunset') {
+        toggleDayNightBtn.innerHTML = '<i class="fa-solid fa-sun mr-1 text-orange-400"></i> Shader: Sunset';
+      } else if (mood === 'night') {
+        toggleDayNightBtn.innerHTML = '<i class="fa-solid fa-moon mr-1 text-cyan-300"></i> Shader: Night';
+      } else {
+        toggleDayNightBtn.innerHTML = '<i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-300"></i> Shader: Photon';
+      }
     });
   }
 

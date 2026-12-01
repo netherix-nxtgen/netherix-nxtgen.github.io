@@ -4,9 +4,43 @@ import createSeedEngine from '../wasm/seed_engine.js';
 let engine = null;
 let ctx = null;
 let ver = 28;
-let currentVerLabel = '1.21';
+let currentVerLabel = '1.21 WD';
+let isBedrockMode = false;
 let biomePalette = [];
 const biomeNameCache = new Map();
+
+// Exact Minecraft Bedrock Edition seed-independent Slime Chunk (MT19937)
+function isBedrockSlimeChunk(cx, cz) {
+  const seed = (Math.imul(cx >>> 0, 0x1f1f1f1f) ^ (cz >>> 0)) >>> 0;
+  const mt = new Uint32Array(624);
+  mt[0] = seed;
+  for (let i = 1; i < 624; i++) {
+    const prev = mt[i - 1] ^ (mt[i - 1] >>> 30);
+    mt[i] = (Math.imul(1812433253, prev) + i) >>> 0;
+  }
+  const y0 = mt[0];
+  const y1 = mt[1];
+  const y397 = mt[397];
+  let mag = (y0 & 0x80000000) | (y1 & 0x7fffffff);
+  let y = (y397 ^ (mag >>> 1) ^ (mag & 1 ? 0x9908b0df : 0)) >>> 0;
+  y ^= y >>> 11;
+  y ^= (y << 7) & 0x9d2c5680;
+  y ^= (y << 15) & 0xefc60000;
+  y ^= y >>> 18;
+  return (y >>> 0) % 10 === 0;
+}
+
+function resolveVersionSelection(versionStr) {
+  const raw = String(versionStr || '1.21 WD').trim();
+  if (raw.startsWith('bedrock-')) {
+    const sub = raw.slice('bedrock-'.length);
+    const mapVer = sub === '1.20' ? 25 : sub === '1.18' ? 22 : engine._wasm_version_newest();
+    return { isBedrock: true, verNum: mapVer, display: `Bedrock ${sub}+`, raw };
+  }
+  const parsed = engine.ccall('wasm_version_from_string', 'number', ['string'], [raw]);
+  const verNum = parsed > 0 ? parsed : engine._wasm_version_newest();
+  return { isBedrock: false, verNum, display: `Java ${raw}`, raw };
+}
 
 function javaStringHash(str) {
   let h = 0;
@@ -280,6 +314,7 @@ function renderBiomeLegend(biomeDetails, totalSamples) {
 }
 
 function findStructuresInViewport(seedLo, seedHi, customHalfW, customHalfH) {
+  if (isBedrockMode) return [];
   const results = [];
   const posPtr = engine._malloc(8);
   const halfW = customHalfW ?? ((mapCanvas ? mapCanvas.width : 860) * targetBpp * 0.65);
@@ -363,22 +398,26 @@ function evaluateSeedQuality(biomeCounts, totalSamples, spawnBiomeName, structur
       reasons.push(`Mostly ocean (${oceanPct}% water)`);
     }
 
-    const nearestVillage = structures.find((s) => s.id === 5);
-    if (nearestVillage && nearestVillage.dist <= 350) {
-      score += 1.5;
-      reasons.push(`Village very close (${nearestVillage.dist} blocks)`);
-    } else if (nearestVillage && nearestVillage.dist <= 750) {
-      score += 0.8;
-      reasons.push(`Village within ${nearestVillage.dist} blocks`);
+    if (isBedrockMode) {
+      reasons.push('Bedrock 1.18+ biome & 3D terrain parity active');
     } else {
-      score -= 0.5;
-      reasons.push('No village near spawn');
-    }
+      const nearestVillage = structures.find((s) => s.id === 5);
+      if (nearestVillage && nearestVillage.dist <= 350) {
+        score += 1.5;
+        reasons.push(`Village very close (${nearestVillage.dist} blocks)`);
+      } else if (nearestVillage && nearestVillage.dist <= 750) {
+        score += 0.8;
+        reasons.push(`Village within ${nearestVillage.dist} blocks`);
+      } else {
+        score -= 0.5;
+        reasons.push('No village near spawn');
+      }
 
-    const rareNearby = structures.filter((s) => [1, 11, 13, 24].includes(s.id) && s.dist <= 850);
-    if (rareNearby.length >= 2) {
-      score += 1.0;
-      reasons.push(`${rareNearby.length} loot structures nearby`);
+      const rareNearby = structures.filter((s) => [1, 11, 13, 24].includes(s.id) && s.dist <= 850);
+      if (rareNearby.length >= 2) {
+        score += 1.0;
+        reasons.push(`${rareNearby.length} loot structures nearby`);
+      }
     }
 
     if (biomeCounts.size >= 8) {
@@ -476,7 +515,8 @@ function drawFrame() {
     mapCtx.fillStyle = 'rgba(34, 197, 94, 0.34)';
     for (let cx = minCx; cx <= maxCx; cx++) {
       for (let cz = minCz; cz <= maxCz; cz++) {
-        if (engine._wasm_slime_chunk(lo, hi, cx, cz)) {
+        const isSlime = isBedrockMode ? isBedrockSlimeChunk(cx, cz) : engine._wasm_slime_chunk(lo, hi, cx, cz);
+        if (isSlime) {
           const sx = (cx * 16 - viewCenterX) / blocksPerPixel + w / 2;
           const sy = (cz * 16 - viewCenterZ) / blocksPerPixel + h / 2;
           mapCtx.fillRect(sx, sy, chunkPx, chunkPx);
@@ -767,8 +807,10 @@ function renderStructuresList() {
 
   if (!top.length) {
     const empty = document.createElement('div');
-    empty.className = 'text-xs text-slate-300 col-span-full py-2';
-    empty.textContent = 'No enabled structures found in current range. Zoom out or enable more filters.';
+    empty.className = 'text-xs text-slate-300 col-span-full py-2 leading-relaxed';
+    empty.textContent = isBedrockMode
+      ? 'Bedrock Edition mode shows accurate 1.18+ biomes, 3D terrain, and Bedrock Slime Chunks. Structure coordinates differ from Java and are not shown in Bedrock mode — switch to Java 1.21 WD for structure pins.'
+      : 'No enabled structures found in current range. Zoom out or enable more filters.';
     structList.appendChild(empty);
     return;
   }
@@ -898,14 +940,16 @@ window.setMapOptions = function ({ grid, terrain, highlightBiome }) {
   }
 };
 
-window.loadRealMinecraftSeed = async function (seedInputText, dim = 0, versionStr = '1.21') {
+window.loadRealMinecraftSeed = async function (seedInputText, dim = 0, versionStr = '1.21 WD') {
   const statusEl = document.getElementById('engineStatus');
-  if (statusEl) statusEl.innerText = `Loading Java ${versionStr}...`;
+  if (statusEl) statusEl.innerText = `Loading ${versionStr}...`;
 
   await initEngine();
 
-  currentVerLabel = versionStr || '1.21';
-  ver = engine.ccall('wasm_version_from_string', 'number', ['string'], [currentVerLabel]) || engine._wasm_version_1_21();
+  const resolved = resolveVersionSelection(versionStr);
+  isBedrockMode = resolved.isBedrock;
+  currentVerLabel = resolved.display;
+  ver = resolved.verNum;
 
   currentSeedText = String(seedInputText || '123456').trim() || '123456';
   currentSeed64 = parseMinecraftSeed(currentSeedText);
@@ -918,7 +962,7 @@ window.loadRealMinecraftSeed = async function (seedInputText, dim = 0, versionSt
   ctx = engine._wasm_create(ver, currentDim);
   engine._wasm_set_seed(ctx, currentDim, lo, hi);
 
-  if (currentDim === 0) {
+  if (currentDim === 0 && !isBedrockMode) {
     const spPtr = engine._malloc(8);
     engine._wasm_ctx_get_spawn(ctx, spPtr);
     spawnPos = { x: engine.HEAP32[spPtr >> 2], z: engine.HEAP32[(spPtr >> 2) + 1] };
@@ -959,8 +1003,12 @@ window.loadRealMinecraftSeed = async function (seedInputText, dim = 0, versionSt
   const verdictBadge = document.getElementById('seedVerdictBadge');
   const reasonsList = document.getElementById('seedReasonsList');
 
-  if (mapWatermark) mapWatermark.innerText = `Seed ${currentSeedText} · Java ${currentVerLabel}`;
-  if (hudSpawn) hudSpawn.innerText = `Spawn: X ${spawnPos.x}, Z ${spawnPos.z} (${spawnBiomeName})`;
+  if (mapWatermark) mapWatermark.innerText = `Seed ${currentSeedText} · ${currentVerLabel}`;
+  if (hudSpawn) {
+    hudSpawn.innerText = isBedrockMode
+      ? `0,0 Origin: ${spawnBiomeName} (Bedrock Biomes)`
+      : `Spawn: X ${spawnPos.x}, Z ${spawnPos.z} (${spawnBiomeName})`;
+  }
   if (scoreVal) scoreVal.innerText = `${evalResult.score} / 10`;
   if (verdictBadge) {
     verdictBadge.innerText = evalResult.verdict;
@@ -971,7 +1019,7 @@ window.loadRealMinecraftSeed = async function (seedInputText, dim = 0, versionSt
   }
   renderStructuresList();
 
-  if (statusEl) statusEl.innerText = `Cubiomes Java ${currentVerLabel} Ready`;
+  if (statusEl) statusEl.innerText = `Cubiomes ${currentVerLabel} Ready`;
 };
 
 if (mapCanvas) {
