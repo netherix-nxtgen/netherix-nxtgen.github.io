@@ -640,6 +640,10 @@ let structureFilterKey = '';
 function updateZoomBadge() {
   const badge = document.getElementById('mapZoomBadge');
   if (!badge) return;
+  if (targetBpp <= 0.65) {
+    badge.textContent = 'Zoom in more → Spectator 3D';
+    return;
+  }
   const bppText = targetBpp < 1 ? targetBpp.toFixed(2) : targetBpp.toFixed(1);
   badge.textContent = `1 px = ${bppText} blk`;
 }
@@ -1004,10 +1008,49 @@ if (mapCanvas) {
 
   mapCanvas.addEventListener('wheel', (e) => {
     e.preventDefault();
+    if (e.deltaY < 0 && targetBpp <= 0.34) {
+      window.enterSpectator3dFromMap?.(Math.round(viewCenterX), Math.round(viewCenterZ));
+      return;
+    }
     targetBpp = Math.max(0.3, Math.min(34, targetBpp * (e.deltaY > 0 ? 1.15 : 0.86)));
     scheduleRecacheIfNeeded();
   }, { passive: false });
 }
+
+window.getMapViewState = function () {
+  return {
+    centerX: Math.round(viewCenterX),
+    centerZ: Math.round(viewCenterZ),
+    dim: currentDim,
+    seedText: currentSeedText,
+    versionLabel: currentVerLabel,
+    structures: foundStructures
+  };
+};
+
+window.sampleBiomeAt = function (wx, wz) {
+  if (!engine || !ctx) return null;
+  const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, 64, wz >> 2);
+  return {
+    id: bId,
+    name: getBiomeName(bId),
+    rgb: biomePalette[bId & 0xff] || [30, 41, 59]
+  };
+};
+
+window.returnTo2dMapFromSpectator = function (wx, wz) {
+  if (typeof wx === 'number' && typeof wz === 'number') {
+    targetCenterX = viewCenterX = wx;
+    targetCenterZ = viewCenterZ = wz;
+  }
+  targetBpp = 1.2;
+  blocksPerPixel = 1.2;
+  updateZoomBadge();
+  if (engine) {
+    rebuildBiomeCache();
+    refreshStructuresAndDraw();
+  }
+};
 
 window.focusSeedCoords = function (x, z, zoomBpp = 1.8) {
   targetCenterX = x;
@@ -1019,6 +1062,10 @@ window.focusSeedCoords = function (x, z, zoomBpp = 1.8) {
 };
 
 window.zoomSeedMap = function (factor) {
+  if (factor < 1 && targetBpp <= 0.34) {
+    window.enterSpectator3dFromMap?.(Math.round(viewCenterX), Math.round(viewCenterZ));
+    return;
+  }
   targetBpp = Math.max(0.3, Math.min(34, targetBpp * factor));
   scheduleRecacheIfNeeded();
 };

@@ -34,6 +34,9 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
   const map3dViewport = document.getElementById('map3dViewport');
   const map2dToolbar = document.getElementById('map2dToolbar');
   const reset3dCamBtn = document.getElementById('reset3dCamBtn');
+  const toggleXrayBtn = document.getElementById('toggleXrayBtn');
+  const toggleDayNightBtn = document.getElementById('toggleDayNightBtn');
+  const backTo2dBtn = document.getElementById('backTo2dBtn');
 
   // Recent Seeds Modal
   const recentSeedsBtn = document.getElementById('recentSeedsBtn');
@@ -179,7 +182,7 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
     }
   }
 
-  async function setViewMode(show3d) {
+  async function setViewMode(show3d, centerCoords) {
     is3dActive = show3d;
     if (toggle2dBtn && toggle3dBtn) {
       toggle2dBtn.classList.toggle('active', !show3d);
@@ -195,7 +198,7 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
       try {
         await ensure3dEngineLoaded();
         window.resizeSeedWorld?.();
-        window.generateSeedWorld?.(val, themeName);
+        window.generateSeedWorld?.(val, themeName, centerCoords);
       } catch {
         window.showNetherixToast?.('Could not load 3D engine (offline or blocked).');
         setViewMode(false);
@@ -204,6 +207,19 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
       setTimeout(() => window.resizeSeedMap?.(), 40);
     }
   }
+
+  window.enterSpectator3dFromMap = function (wx, wz) {
+    if (is3dActive) return;
+    setViewMode(true, { x: wx, z: wz });
+    window.showNetherixToast?.(`Spectator 3D at X:${wx}, Z:${wz} (scroll out to return)`);
+  };
+
+  window.exitSpectator3dToMap = function (wx, wz) {
+    if (!is3dActive) return;
+    setViewMode(false);
+    window.returnTo2dMapFromSpectator?.(wx, wz);
+    window.showNetherixToast?.('Returned to 2D Cubiomes Map');
+  };
 
   dimBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -312,6 +328,22 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
   if (toggle2dBtn) toggle2dBtn.addEventListener('click', () => setViewMode(false));
   if (toggle3dBtn) toggle3dBtn.addEventListener('click', () => setViewMode(true));
   if (reset3dCamBtn) reset3dCamBtn.addEventListener('click', () => window.resetSeedCamera?.());
+  if (backTo2dBtn) backTo2dBtn.addEventListener('click', () => window.exitSpectator3dToMap?.());
+  if (toggleXrayBtn) {
+    toggleXrayBtn.addEventListener('click', () => {
+      const on = window.toggleSpectatorXray?.();
+      toggleXrayBtn.classList.toggle('border-cyan-400', Boolean(on));
+      toggleXrayBtn.classList.toggle('text-cyan-200', Boolean(on));
+    });
+  }
+  if (toggleDayNightBtn) {
+    toggleDayNightBtn.addEventListener('click', () => {
+      const night = window.toggleSpectatorDayNight?.();
+      toggleDayNightBtn.innerHTML = night
+        ? '<i class="fa-solid fa-sun mr-1 text-amber-300"></i> Day'
+        : '<i class="fa-solid fa-moon mr-1 text-cyan-300"></i> Night';
+    });
+  }
 
   if (gotoForm) {
     gotoForm.addEventListener('submit', (e) => {
