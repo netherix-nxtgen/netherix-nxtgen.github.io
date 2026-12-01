@@ -594,6 +594,41 @@ function drawFrame() {
     mapCtx.fillText(st.icon, sx, sy + 1);
   }
 
+  // Floating Biome Labels on 2D Map (like wkd.gg)
+  if (engine && blocksPerPixel >= 0.55) {
+    const cols = w >= 640 ? 5 : 3;
+    const rows = 4;
+    const placedLabels = [];
+    mapCtx.font = '800 11px Nunito, sans-serif';
+    mapCtx.textAlign = 'center';
+    mapCtx.textBaseline = 'middle';
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const px = ((c + 0.5) / cols) * w;
+        const py = ((r + 0.5) / rows) * h;
+        if (px < 70 || px > w - 70 || py < 45 || py > h - 45) continue;
+
+        const wx = Math.round(viewCenterX + (px - w / 2) * blocksPerPixel);
+        const wz = Math.round(viewCenterZ + (py - h / 2) * blocksPerPixel);
+        const bId = engine._wasm_ctx_get_biome(ctx, 4, wx >> 2, 64, wz >> 2);
+        const rawName = getBiomeName(bId);
+        if (!rawName || rawName === 'unknown') continue;
+        const label = rawName.replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+        if (placedLabels.some((p) => p.label === label && Math.hypot(p.px - px, p.py - py) < 170)) continue;
+        if (placedLabels.some((p) => Math.hypot(p.px - px, p.py - py) < 88)) continue;
+        placedLabels.push({ label, px, py });
+
+        mapCtx.lineWidth = 3.2;
+        mapCtx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
+        mapCtx.strokeText(label, px, py);
+        mapCtx.fillStyle = 'rgba(255, 255, 255, 0.94)';
+        mapCtx.fillText(label, px, py);
+      }
+    }
+  }
+
   if (selectedPin) {
     const sx = (selectedPin.x - viewCenterX) / blocksPerPixel + w / 2;
     const sy = (selectedPin.z - viewCenterZ) / blocksPerPixel + h / 2;
@@ -617,6 +652,25 @@ function drawFrame() {
   mapCtx.textBaseline = 'alphabetic';
 }
 
+function updateScaleBar(bpp) {
+  const barEl = document.getElementById('mapScaleBarLine');
+  const textEl = document.getElementById('mapScaleBarText');
+  if (!barEl || !textEl) return;
+  const niceBlocks = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+  let chosen = 200;
+  for (const b of niceBlocks) {
+    const px = b / bpp;
+    if (px >= 46 && px <= 125) {
+      chosen = b;
+      break;
+    }
+    if (px < 46) chosen = b;
+  }
+  const widthPx = Math.max(36, Math.min(130, Math.round(chosen / bpp)));
+  barEl.style.width = `${widthPx}px`;
+  textEl.textContent = chosen >= 1000 ? `${chosen / 1000} km` : `${chosen} blocks`;
+}
+
 function renderLoop() {
   requestAnimationFrame(renderLoop);
   if (document.hidden) return;
@@ -625,12 +679,33 @@ function renderLoop() {
   const dz = targetCenterZ - viewCenterZ;
   const db = targetBpp - blocksPerPixel;
 
-  if (Math.abs(dx) > 0.05 || Math.abs(dz) > 0.05 || Math.abs(db) > 0.005 || needsRedraw) {
-    viewCenterX += dx * 0.35;
-    viewCenterZ += dz * 0.35;
-    blocksPerPixel += db * 0.28;
+  if (Math.abs(dx) > 0.03 || Math.abs(dz) > 0.03 || Math.abs(db) > 0.002 || needsRedraw) {
+    viewCenterX += dx * 0.32;
+    viewCenterZ += dz * 0.32;
+    blocksPerPixel += db * 0.25;
     needsRedraw = false;
     drawFrame();
+    updateScaleBar(blocksPerPixel);
+
+    if (blocksPerPixel <= 1.6) {
+      window.preloadSpectator3d?.();
+    }
+
+    if (blocksPerPixel <= 0.72) {
+      const opacity = Math.min(1, Math.max(0, (0.72 - blocksPerPixel) / 0.32));
+      window.syncSpectator3dOverlay?.({
+        active: true,
+        opacity,
+        centerX: viewCenterX,
+        centerZ: viewCenterZ,
+        bpp: blocksPerPixel,
+        dim: currentDim,
+        seedText: currentSeedText,
+        structures: foundStructures
+      });
+    } else {
+      window.syncSpectator3dOverlay?.({ active: false, opacity: 0 });
+    }
   }
 }
 requestAnimationFrame(renderLoop);
@@ -640,8 +715,12 @@ let structureFilterKey = '';
 function updateZoomBadge() {
   const badge = document.getElementById('mapZoomBadge');
   if (!badge) return;
-  if (targetBpp <= 0.65) {
-    badge.textContent = 'Zoom in more → Spectator 3D';
+  if (targetBpp <= 0.42) {
+    badge.textContent = '3D Terrain View';
+    return;
+  }
+  if (targetBpp <= 0.95) {
+    badge.textContent = 'Zoom in → 3D Terrain';
     return;
   }
   const bppText = targetBpp < 1 ? targetBpp.toFixed(2) : targetBpp.toFixed(1);
@@ -852,6 +931,8 @@ window.loadRealMinecraftSeed = async function (seedInputText, dim = 0, versionSt
   viewCenterZ = targetCenterZ = spawnPos.z;
   blocksPerPixel = targetBpp = 6;
   updateZoomBadge();
+  updateScaleBar(6);
+  window.syncSpectator3dOverlay?.({ active: false, opacity: 0 });
 
   foundStructures = findStructuresInViewport(lo, hi, 1800, 1400);
 
@@ -932,7 +1013,7 @@ if (mapCanvas) {
       const dist = getPinchDist();
       if (dist && lastPinchDist && Math.abs(dist - lastPinchDist) > 1) {
         const scale = lastPinchDist / dist;
-        targetBpp = Math.max(0.3, Math.min(34, targetBpp * scale));
+        targetBpp = Math.max(0.08, Math.min(34, targetBpp * scale));
         lastPinchDist = dist;
         scheduleRecacheIfNeeded();
       }
@@ -1008,11 +1089,9 @@ if (mapCanvas) {
 
   mapCanvas.addEventListener('wheel', (e) => {
     e.preventDefault();
-    if (e.deltaY < 0 && targetBpp <= 0.34) {
-      window.enterSpectator3dFromMap?.(Math.round(viewCenterX), Math.round(viewCenterZ));
-      return;
-    }
-    targetBpp = Math.max(0.3, Math.min(34, targetBpp * (e.deltaY > 0 ? 1.15 : 0.86)));
+    const factor = e.deltaY > 0 ? 1.16 : 0.85;
+    targetBpp = Math.max(0.08, Math.min(34, targetBpp * factor));
+    updateZoomBadge();
     scheduleRecacheIfNeeded();
   }, { passive: false });
 }
@@ -1024,7 +1103,8 @@ window.getMapViewState = function () {
     dim: currentDim,
     seedText: currentSeedText,
     versionLabel: currentVerLabel,
-    structures: foundStructures
+    structures: foundStructures,
+    bpp: blocksPerPixel
   };
 };
 
@@ -1038,35 +1118,48 @@ window.sampleBiomeAt = function (wx, wz) {
   };
 };
 
-window.returnTo2dMapFromSpectator = function (wx, wz) {
-  if (typeof wx === 'number' && typeof wz === 'number') {
-    targetCenterX = viewCenterX = wx;
-    targetCenterZ = viewCenterZ = wz;
-  }
-  targetBpp = 1.2;
-  blocksPerPixel = 1.2;
-  updateZoomBadge();
-  if (engine) {
-    rebuildBiomeCache();
-    refreshStructuresAndDraw();
-  }
+window.panMapByDeltaBlocks = function (dxBlocks, dzBlocks) {
+  targetCenterX += dxBlocks;
+  targetCenterZ += dzBlocks;
+  viewCenterX = targetCenterX;
+  viewCenterZ = targetCenterZ;
+  needsRedraw = true;
+  scheduleRecacheIfNeeded();
 };
 
-window.focusSeedCoords = function (x, z, zoomBpp = 1.8) {
+window.zoomToSpectator3d = function (wx, wz) {
+  if (typeof wx === 'number' && typeof wz === 'number') {
+    targetCenterX = wx;
+    targetCenterZ = wz;
+  }
+  targetBpp = 0.22;
+  updateZoomBadge();
+  scheduleRecacheIfNeeded();
+};
+
+window.zoomOutTo2dMap = function (wx, wz) {
+  if (typeof wx === 'number' && typeof wz === 'number') {
+    targetCenterX = wx;
+    targetCenterZ = wz;
+  }
+  targetBpp = 1.6;
+  updateZoomBadge();
+  scheduleRecacheIfNeeded();
+};
+
+window.focusSeedCoords = function (x, z, zoomBpp = 1.6) {
   targetCenterX = x;
   targetCenterZ = z;
   targetBpp = zoomBpp;
   selectedPin = foundStructures.find((s) => s.x === x && s.z === z) || null;
   updateSelectedPinBar();
+  updateZoomBadge();
   scheduleRecacheIfNeeded();
 };
 
 window.zoomSeedMap = function (factor) {
-  if (factor < 1 && targetBpp <= 0.34) {
-    window.enterSpectator3dFromMap?.(Math.round(viewCenterX), Math.round(viewCenterZ));
-    return;
-  }
-  targetBpp = Math.max(0.3, Math.min(34, targetBpp * factor));
+  targetBpp = Math.max(0.08, Math.min(34, targetBpp * factor));
+  updateZoomBadge();
   scheduleRecacheIfNeeded();
 };
 

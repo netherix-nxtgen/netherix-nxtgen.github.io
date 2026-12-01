@@ -27,16 +27,15 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
   const toggleTerrain = document.getElementById('toggleTerrain');
   const clearSelectedPinBtn = document.getElementById('clearSelectedPinBtn');
 
-  // 2D / 3D View Switcher
+  // 2D / 3D Seamless Overlay Controls
   const toggle2dBtn = document.getElementById('toggle2dBtn');
   const toggle3dBtn = document.getElementById('toggle3dBtn');
-  const map2dViewport = document.getElementById('map2dViewport');
-  const map3dViewport = document.getElementById('map3dViewport');
-  const map2dToolbar = document.getElementById('map2dToolbar');
+  const spectator3dControls = document.getElementById('spectator3dControls');
+  const tilt3dBtn = document.getElementById('tilt3dBtn');
+  const dragModeBtn = document.getElementById('dragModeBtn');
   const reset3dCamBtn = document.getElementById('reset3dCamBtn');
   const toggleXrayBtn = document.getElementById('toggleXrayBtn');
   const toggleDayNightBtn = document.getElementById('toggleDayNightBtn');
-  const backTo2dBtn = document.getElementById('backTo2dBtn');
 
   // Recent Seeds Modal
   const recentSeedsBtn = document.getElementById('recentSeedsBtn');
@@ -182,44 +181,41 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
     }
   }
 
-  async function setViewMode(show3d, centerCoords) {
+  function syncModeUI(show3d) {
     is3dActive = show3d;
     if (toggle2dBtn && toggle3dBtn) {
       toggle2dBtn.classList.toggle('active', !show3d);
       toggle3dBtn.classList.toggle('active', show3d);
     }
-    if (map2dViewport) map2dViewport.classList.toggle('hidden', show3d);
-    if (map2dToolbar) map2dToolbar.classList.toggle('hidden', show3d);
-    if (map3dViewport) map3dViewport.classList.toggle('hidden', !show3d);
-
-    if (show3d) {
-      const val = (seedInput && seedInput.value.trim()) || '123456';
-      const themeName = dimToTheme[String(activeDim)] || 'overworld';
-      try {
-        await ensure3dEngineLoaded();
-        window.resizeSeedWorld?.();
-        window.generateSeedWorld?.(val, themeName, centerCoords);
-      } catch {
-        window.showNetherixToast?.('Could not load 3D engine (offline or blocked).');
-        setViewMode(false);
-      }
-    } else {
-      setTimeout(() => window.resizeSeedMap?.(), 40);
+    if (spectator3dControls) {
+      spectator3dControls.classList.toggle('hidden', !show3d);
     }
   }
 
-  window.enterSpectator3dFromMap = function (wx, wz) {
-    if (is3dActive) return;
-    setViewMode(true, { x: wx, z: wz });
-    window.showNetherixToast?.(`Spectator 3D at X:${wx}, Z:${wz} (scroll out to return)`);
+  window.preloadSpectator3d = async function () {
+    try {
+      await ensure3dEngineLoaded();
+      if (!window._wrapped3dSync && typeof window.syncSpectator3dOverlay === 'function') {
+        const origSync = window.syncSpectator3dOverlay;
+        window.syncSpectator3dOverlay = function (state) {
+          syncModeUI(Boolean(state && state.active && state.opacity >= 0.35));
+          origSync(state);
+        };
+        window._wrapped3dSync = true;
+      }
+    } catch {
+      // Ignore offline errors during background preload
+    }
   };
 
-  window.exitSpectator3dToMap = function (wx, wz) {
-    if (!is3dActive) return;
-    setViewMode(false);
-    window.returnTo2dMapFromSpectator?.(wx, wz);
-    window.showNetherixToast?.('Returned to 2D Cubiomes Map');
-  };
+  async function setViewMode(show3d) {
+    if (show3d) {
+      await window.preloadSpectator3d();
+      window.zoomToSpectator3d?.();
+    } else {
+      window.zoomOutTo2dMap?.();
+    }
+  }
 
   dimBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -328,7 +324,20 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
   if (toggle2dBtn) toggle2dBtn.addEventListener('click', () => setViewMode(false));
   if (toggle3dBtn) toggle3dBtn.addEventListener('click', () => setViewMode(true));
   if (reset3dCamBtn) reset3dCamBtn.addEventListener('click', () => window.resetSeedCamera?.());
-  if (backTo2dBtn) backTo2dBtn.addEventListener('click', () => window.exitSpectator3dToMap?.());
+  if (tilt3dBtn) {
+    tilt3dBtn.addEventListener('click', () => {
+      const tilted = window.tiltSpectator3d?.();
+      tilt3dBtn.classList.toggle('border-cyan-400', Boolean(tilted));
+    });
+  }
+  if (dragModeBtn) {
+    dragModeBtn.addEventListener('click', () => {
+      const isPan = window.toggleSpectatorDragMode?.();
+      dragModeBtn.innerHTML = isPan
+        ? '<i class="fa-solid fa-hand mr-1"></i> Drag: Pan'
+        : '<i class="fa-solid fa-arrows-rotate mr-1 text-cyan-300"></i> Drag: Orbit';
+    });
+  }
   if (toggleXrayBtn) {
     toggleXrayBtn.addEventListener('click', () => {
       const on = window.toggleSpectatorXray?.();
@@ -396,7 +405,7 @@ import { STRUCTURE_DEFS } from './cubiomesmap.js';
     }
 
     const tag = document.activeElement?.tagName;
-    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA' || is3dActive) return;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
 
     if (e.key === '+' || e.key === '=') {
       e.preventDefault();
