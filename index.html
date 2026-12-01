@@ -143,16 +143,24 @@
             </button>
           </div>
 
-          <select id="versionSelect" aria-label="Minecraft Java Edition Version" class="px-3 py-2 rounded-2xl bg-slate-950/75 border border-white/20 text-xs font-extrabold text-white outline-none focus:border-emerald-400">
+          <select id="versionSelect" aria-label="Minecraft Edition and Version" class="px-3 py-2 rounded-2xl bg-slate-950/75 border border-white/20 text-xs font-extrabold text-white outline-none focus:border-emerald-400">
             <optgroup label="Latest Java Edition">
-              <option value="1.21" selected>Java 1.21+</option>
+              <option value="1.21 WD" selected>Java 1.21.4+ (Latest)</option>
+              <option value="1.21.3">Java 1.21.3</option>
+              <option value="1.21.1">Java 1.21.1</option>
               <option value="1.20">Java 1.20</option>
-              <option value="1.19">Java 1.19</option>
               <option value="1.19.2">Java 1.19.2</option>
+              <option value="1.19">Java 1.19</option>
               <option value="1.18">Java 1.18</option>
+            </optgroup>
+            <optgroup label="Bedrock Edition (Biomes &amp; Slime)">
+              <option value="bedrock-1.21">Bedrock 1.21+ (Biomes &amp; Slime)</option>
+              <option value="bedrock-1.20">Bedrock 1.20 (Biomes &amp; Slime)</option>
+              <option value="bedrock-1.18">Bedrock 1.18–1.19 (Biomes)</option>
             </optgroup>
             <optgroup label="Classic Java (1.17 – 1.8)">
               <option value="1.17">Java 1.17</option>
+              <option value="1.16.1">Java 1.16.1 (Speedrun)</option>
               <option value="1.16">Java 1.16</option>
               <option value="1.15">Java 1.15</option>
               <option value="1.14">Java 1.14</option>
@@ -163,7 +171,7 @@
               <option value="1.9">Java 1.9</option>
               <option value="1.8">Java 1.8</option>
             </optgroup>
-            <optgroup label="Legacy Java (1.7 – 1.0)">
+            <optgroup label="Legacy Java (1.7 – Beta)">
               <option value="1.7">Java 1.7</option>
               <option value="1.6">Java 1.6</option>
               <option value="1.5">Java 1.5</option>
@@ -172,6 +180,8 @@
               <option value="1.2">Java 1.2</option>
               <option value="1.1">Java 1.1</option>
               <option value="1.0">Java 1.0</option>
+              <option value="Beta 1.8">Java Beta 1.8</option>
+              <option value="Beta 1.7">Java Beta 1.7</option>
             </optgroup>
           </select>
         </div>
@@ -263,8 +273,8 @@
           <button type="button" id="toggleXrayBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-slate-200 transition shadow-lg">
             <i class="fa-solid fa-eye mr-1"></i> Cave X-Ray
           </button>
-          <button type="button" id="toggleDayNightBtn" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-slate-200 transition shadow-lg">
-            <i class="fa-solid fa-moon mr-1 text-cyan-300"></i> Night
+          <button type="button" id="toggleDayNightBtn" title="Cycle Shader Lighting: Photon / Sunset / Night" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-amber-200 transition shadow-lg">
+            <i class="fa-solid fa-wand-magic-sparkles mr-1 text-amber-300"></i> Shader: Photon
           </button>
           <button type="button" id="reset3dCamBtn" title="Reset Top-Down Camera" class="px-2.5 py-1.5 rounded-xl bg-slate-950/90 hover:bg-slate-800 border border-white/25 text-[11px] font-bold text-amber-300 transition shadow-lg">
             <i class="fa-solid fa-rotate-left"></i>
